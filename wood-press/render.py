@@ -11,7 +11,7 @@ parts = M.build()
 light = np.array([0.55, 0.35, 0.76]); light /= np.linalg.norm(light)
 
 
-def mesh(shapes, tol=0.35):
+def mesh(shapes, tol=0.4):
     tris, cols = [], []
     for s, c in shapes.values():
         v, f = s.tessellate(tol, 0.3)
@@ -32,28 +32,28 @@ def panel(ax, shapes, elev, azim, lim, title):
     ax.set_axis_off(); ax.set_title(title, fontsize=13, color="#333")
 
 
-fig = plt.figure(figsize=(16, 12), facecolor="white")
-panel(fig.add_subplot(2, 2, 1, projection="3d"), M.pose(parts, lever_deg=25), 26, 35,
-      ((-150, 150), (-160, 230), (-25, 140)), "Pressing — user stands at front, pushes down on the right")
-panel(fig.add_subplot(2, 2, 2, projection="3d"), M.pose(parts), 0, 0,
-      ((-150, 150), (-160, 230), (-25, 120)), "User's view — lever closed (2 mm)")
-panel(fig.add_subplot(2, 2, 3, projection="3d"), M.pose(parts, lid_deg=100, lever_deg=186), 24, 40,
-      ((-150, 150), (-400, 160), (-25, 230)), "Loading — lever parked on table, lid opens away")
-lay, x = {}, -190
-for n in ["hinge_base_L", "hinge_lid_L", "clevis", "roller_bracket", "bearing_608"]:
+lim = ((-200, 230), (-190, 190), (-20, 290))
+fig = plt.figure(figsize=(16, 13), facecolor="white")
+panel(fig.add_subplot(2, 2, 1, projection="3d"), M.pose(parts, 0), 22, 35, lim,
+      "Pressed — toggle locked, platen parallel at 2 mm")
+panel(fig.add_subplot(2, 2, 2, projection="3d"), M.pose(parts, 141), 22, 35, lim,
+      "Open — handle rests back, platen lifted 92 mm")
+side = {k: v for k, v in M.pose(parts, 30).items() if not k.endswith("_L") and k != "grip_L"}
+panel(fig.add_subplot(2, 2, 3, projection="3d"), side, 0, -90, ((-150, 230), (-190, 190), (-20, 290)),
+      "Side — crank + tension link (handle at 30°, dough 5.9 mm)")
+lay, x = {}, -200
+for n in ["carriage_R", "link_R", "arm_R", "bracket_R", "rod_collar_R", "grip_R"]:
     sh, c = parts[n][0].val(), parts[n][1]
     bb = sh.BoundingBox()
-    lay[n] = (sh.translate(cq.Vector(x - bb.xmin, -70 - bb.center.y, -bb.zmin)), c)
-    x += bb.xlen + 35
-for n, dy in (("lever", 40), ("grip", 40)):
-    sh = parts[n][0].val()
-    sh = sh.rotate(cq.Vector(0, 0, 0), cq.Vector(0, 0, 1), -90)        # lever along X
-    lay[n] = (sh, parts[n][1])
-bb = cq.Compound.makeCompound([lay["lever"][0], lay["grip"][0]]).BoundingBox()
-for n in ("lever", "grip"):
-    lay[n] = (lay[n][0].translate(cq.Vector(-190 - bb.xmin, 60 - bb.center.y, -bb.zmin)), lay[n][1])
-panel(fig.add_subplot(2, 2, 4, projection="3d"), lay, 38, -65,
-      ((-200, 200), (-120, 120), (0, 90)), "All printed parts — flat profiles, no supports")
+    sh = sh.translate(cq.Vector(-bb.center.x, -bb.center.y, -bb.zmin))
+    if n in ("arm_R", "link_R"):
+        sh = sh.rotate(cq.Vector(0, 0, 0), cq.Vector(1, 0, 0), 90)       # lay flat
+        bb2 = sh.BoundingBox(); sh = sh.translate(cq.Vector(0, 0, -bb2.zmin))
+    bb = sh.BoundingBox()
+    lay[n] = (sh.translate(cq.Vector(x - bb.xmin, 0, 0)), c)
+    x += bb.xlen + 25
+panel(fig.add_subplot(2, 2, 4, projection="3d"), lay, 30, -70,
+      ((-210, x - 190), (-160, 160), (0, 150)), "Printed parts (x2 each) — no supports")
 plt.tight_layout()
 plt.savefig(Path(__file__).parent / "out" / "press_preview.png", dpi=110)
 print("saved")

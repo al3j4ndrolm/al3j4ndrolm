@@ -1,61 +1,86 @@
-# Two-Board Press v2: Print-Friendly Hinge + Side-Lever Handle
+# Two-Board Press v3: Vertical Parallel Press with Toggle Handle
 
-A tortilla-style press that uses **only two pieces of wood** (base + lid). Every other part prints **without supports**, plus standard hardware.
-Parametric CadQuery model: change `P` in `press.py` and rebuild.
+A tortilla press that uses **only two pieces of wood**: the base and the upper platen (the pressing plate).
+The platen slides **straight down, staying parallel**, on two Ø12 steel guide rods. A U-shaped handle drives a pull-down **toggle** linkage.
+Parametric CadQuery model: change `P` in `press.py` and rebuild. The previous hinged-lid design is in [`v2/`](v2/).
 
 ![preview](out/press_preview.png)
 
-## v1 → v2
+## How it works
+- **Guiding:** the platen hangs between two carriages. Each carriage holds 2× LM12UU linear bearings on a 12 mm rod, spaced 60 mm apart so the plate can't tilt front-to-back.
+- **Drive:** on each side a crank (part of the handle arm) pivots on a low bracket bolted to the base. A link in **tension** connects the crank to the carriage. Pulling the handle down lines the crank and link up into a toggle.
+- **Load path:** platen → links → cranks → brackets → tee-nuts. The **rods carry no press load** and only guide the platen.
+- **Stops:**
+  - The handle locks shut about 3° past the toggle point. The platen sits 0.04 mm above 2 mm and stays there hands-free.
+  - When open, the handle rests back on the same stop with the platen lifted **92 mm**.
+- **Load centring:** two symmetric links pull the platen on its centreline. The plate never tilts, so the tortilla thickness is set by the linkage and is the same every time.
 
-| Goal | v1 | v2 | How |
-|---|---|---|---|
-| Hand force for 1 kN on the dough | 170 N | **72–81 N** (2.2× less) | Bearing contact moved from 96 mm to 40 mm from the pivot. Lid lever 1.8:1 × handle 6.9:1 ≈ **12.6–14.0:1** |
-| Losses at the contact | sliding plastic (μ ≈ 0.3) | **rolling 608 bearing** (μ ≈ 0.002) | Rolling contact instead of a sliding pad |
-| Force curve | flat 5.9:1 | stays above 12:1 across the whole working range | Starts at 16 mm of dough (12:1), peaks at 14:1 around 9 mm |
-| Operator position | reach across, 180° swing | **stand in front, push down on the right**, ~30° stroke | Paper-cutter layout. The lid opens away from you |
-| Grip | lofted, needs supports | **34 mm barrel grip, rising 12°** | 30–40 mm grip diameter, 115 mm long; the rise gives knuckle clearance and keeps the wrist straight |
-| Printing | 3 parts need supports | **0 supports** | Every part is a flat profile. Pivot holes are printed vertically so they come out round |
-| Plastic | ~350 cm³ | **~268 cm³** | Lightening slots run along the lever's centre, outside the bearing's rolling zone |
-| Wood fixing | through-bolts + nuts under the base | **M6 tee-nuts**, flush underneath | The standard fitting for wood |
+## v2 → v3
 
-All of this is checked in `press.py`:
-- No parts overlap when pressed.
-- The lever sweeps 0–190° clear.
-- The lid opens 0–120° clear with the handle parked on the table.
-- Lever bending stress is 11.5 MPa at 100 N on the grip, about 3× below PETG's strength.
-
-### Force at each stage (hand force pushing perpendicular to the lever)
-| Lever angle | Dough thickness | Total MA | Hand force for 1 kN |
-|---|---|---|---|
-| 40° | 16.4 mm | 12.0 | 83 N |
-| 30° | 12.6 mm | 13.5 | 74 N |
-| 20° | 9.1 mm | 14.0 | 72 N |
-| 10° | 5.7 mm | 13.6 | 73 N |
-| 0° | 2.0 mm | 12.6 | 79 N |
-
-## Printed parts (PETG; PA-CF for the lever if it will see heavy use)
-| Part | Qty | Print orientation |
+| | v2 (hinged lid, side lever) | **v3 (vertical toggle)** |
 |---|---|---|
-| `hinge_base` | 2 (flip one) | on its side |
-| `hinge_lid` | 2 (flip one) | on its side |
-| `clevis` | 1 | foot down (pin hole bridges) |
-| `roller_bracket` | 1 | plate down |
-| `lever` | 1 | on its side (layers run along the bending load) |
-| `grip` | 1 | standing, end cap down |
+| Platen motion | rotates; slightly wedge-shaped at any thickness except the design 2 mm | **stays parallel** |
+| Where the load lands | front-left corner | **centred, both sides** |
+| Hand force for 1 kN at 5.9 mm | ~73 N | **74 N** |
+| …at 3.7 mm | ~76 N | **48 N** |
+| …at 2.4 mm | ~79 N | **24 N** |
+| Final thickness | wherever you stop | **set by the linkage, locks over-centre** |
+| Operator | push down on the right | **two-hand grip bar across the front** |
+| Size (L × W × H) | 280 × 300 × ~100 mm | 350 × 360 × 270 mm |
+| Printed plastic (solid volume) | ~268 cm³ | ~650 cm³ (grips are a third of it; print them at 15% infill) |
+
+### Force at each stage
+The force needed to squash dough climbs steeply as it gets thinner. The toggle matches that: leverage is low while the plate travels fast through thick dough and very high at the end.
+
+| Handle angle | Dough thickness | MA | Hand force for 1 kN |
+|---|---|---|---|
+| 60° | 18.7 mm | 6.0 | 168 N |
+| 45° | 11.0 mm | 8.5 | 118 N |
+| 30° | 5.9 mm | 13.5 | 74 N |
+| 20° | 3.7 mm | 20.8 | 48 N |
+| 10° | 2.4 mm | 42 | 24 N |
+| 5° | 2.1 mm | 85 | 12 N |
+
+These assume the hand pushes perpendicular to the lever.
+
+**Design load:** 2 kN on the platen (1 kN per link). At that load:
+- Links: ~15 MPa
+- Handle arms: ~14 MPa at 150 N on the grip
+- Pivot bolts: ~120 MPa (grade 12.9 is rated far higher)
+
+Above 2 kN it's out of spec. Dough flows and limits the force, but don't press hard lumps.
+
+## Printed parts (2 of each, mirrored for the left side; PETG, PA-CF for arms and links if it will see heavy use)
+| Part | Print orientation |
+|---|---|
+| `carriage` | standing, flange down |
+| `link` | flat |
+| `arm` | flat (layers run along the lever) |
+| `bracket` | standing on its −X end |
+| `rod_collar` | flange down |
+| `grip` | standing |
 
 ## Hardware
-- 1× 608 bearing + M8 × 30 bolt + nylock (roller)
-- 1× M8 × 45 bolt + nylock + 2 washers, 2× flanged bushing 8 × 10 mm (lever pivot)
-- 2× M6 × 35 bolt + nylock + washers (hinge pins)
-- 2× M6 tee-nut + M6 × 25 bolt (clevis into the base)
-- 10× #8 × 5/8" pan-head wood screws, 1× M4 × 40 bolt + nut (grip retainer)
+- 2× Ø12 × 270 mm linear shaft, **M6 tapped bottom end** + 2× M6 × 30 bolt + Ø25 fender washer (from under the base)
+- 4× LM12UU linear bearings (press-fit / epoxied into the carriages)
+- 2× M8 shoulder bolt, Ø10 × 12 shoulder (crank pivots) + 2× M8 nut
+- 4× M8 × 20 countersunk bolt + 4× M8 nut (link pins, flush both sides)
+- 1× Ø12 × 336 mm steel rod (grip bar) + 2× Ø12 shaft collars
+- 4× M6 tee-nut + M6 × 25 bolt (brackets into the base)
+- 12× #8 × 5/8" pan-head wood screws (carriages to platen, collars to base)
 
 ## Wood
-Base 280 × 300 × 19 mm, lid 200 × 200 × 19 mm, hardwood. Drill using `out/*_drill.dxf` (1:1, origin at the board centre).
-The lever sits on the left so a right-handed user pushes with the right hand. For a left-handed user, mirror the clevis, roller and drill pattern (`Y → −Y`).
+- Base: 350 × 360 × 19 mm. It extends under the grip so the press can't tip forward.
+- Platen: 200 × 200 × 19 mm.
+- Hardwood.
+- Drill using `out/base_drill.dxf` and `out/plate_drill.dxf` (1:1, origin at the platen centre).
+
+## Adjusting thickness
+The final gap comes from the link length (110 mm between pin centres). Reprint the link with a different `l`, or shim the carriage flanges.
+To make it adjustable, replace the links with M8 rod-ends on a threaded rod (the standard way to make a link adjustable).
 
 ```bash
 pip install cadquery matplotlib
-python press.py    # exports + interference sweeps + force table
+python press.py    # exports + interference sweep (-2.5° to 140°) + force table
 python render.py   # preview
 ```
