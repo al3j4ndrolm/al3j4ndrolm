@@ -1,51 +1,61 @@
-# Two-Board Press: Hinge System + Lever Handle
+# Two-Board Press v2: Print-Friendly Hinge + Side-Lever Handle
 
-A tortilla-style press that uses **only two pieces of wood**: the base and the lid. The hinge, handle and pad are 3D-printed or machined parts, and the rest is hardware-store fasteners.
+A tortilla-style press that uses **only two pieces of wood** (base + lid). Every other part prints **without supports**, plus standard hardware.
 Parametric CadQuery model: change `P` in `press.py` and rebuild.
 
 ![preview](out/press_preview.png)
 
-## How it works
-- **Rear hinge (×2):** fixed-pin, two-plate hinge. The base bracket's upright ear and the lid bracket's knuckle sit side by side on an **M6 pin**. The pin sits level with the lid's top face, so the lid closes parallel to the base at the set gap (2 mm). The lid opens 120° or more with no clash (sweep-checked).
-- **Handle:** a **class-2 lever**. It pivots on a front clevis bracket and presses with a rounded cam onto a crowned wear pad on the lid. It then continues rearward into a raised grip. When not in use it flips forward and rests on the table.
-- **Force:** lever 3.9 : 1 × lid 1.5 : 1 ≈ **5.9 : 1**. Pushing **200 N** on the grip puts about **1.2 kN** on the dough.
-- **Load path into the wood:** the front pivot pulls up on the base with about 0.6 kN, so it uses **through-bolts**, not screws (the standard approach for pull-out loads in wood). The rear hinges carry about 0.35 kN uplift, which #8 screws in hardwood handle easily.
+## v1 → v2
 
-## Parts
-| Part | Qty | Material (recommended) |
+| Goal | v1 | v2 | How |
+|---|---|---|---|
+| Hand force for 1 kN on the dough | 170 N | **72–81 N** (2.2× less) | Bearing contact moved from 96 mm to 40 mm from the pivot. Lid lever 1.8:1 × handle 6.9:1 ≈ **12.6–14.0:1** |
+| Losses at the contact | sliding plastic (μ ≈ 0.3) | **rolling 608 bearing** (μ ≈ 0.002) | Rolling contact instead of a sliding pad |
+| Force curve | flat 5.9:1 | stays above 12:1 across the whole working range | Starts at 16 mm of dough (12:1), peaks at 14:1 around 9 mm |
+| Operator position | reach across, 180° swing | **stand in front, push down on the right**, ~30° stroke | Paper-cutter layout. The lid opens away from you |
+| Grip | lofted, needs supports | **34 mm barrel grip, rising 12°** | 30–40 mm grip diameter, 115 mm long; the rise gives knuckle clearance and keeps the wrist straight |
+| Printing | 3 parts need supports | **0 supports** | Every part is a flat profile. Pivot holes are printed vertically so they come out round |
+| Plastic | ~350 cm³ | **~268 cm³** | Lightening slots run along the lever's centre, outside the bearing's rolling zone |
+| Wood fixing | through-bolts + nuts under the base | **M6 tee-nuts**, flush underneath | The standard fitting for wood |
+
+All of this is checked in `press.py`:
+- No parts overlap when pressed.
+- The lever sweeps 0–190° clear.
+- The lid opens 0–120° clear with the handle parked on the table.
+- Lever bending stress is 11.5 MPa at 100 N on the grip, about 3× below PETG's strength.
+
+### Force at each stage (hand force pushing perpendicular to the lever)
+| Lever angle | Dough thickness | Total MA | Hand force for 1 kN |
+|---|---|---|---|
+| 40° | 16.4 mm | 12.0 | 83 N |
+| 30° | 12.6 mm | 13.5 | 74 N |
+| 20° | 9.1 mm | 14.0 | 72 N |
+| 10° | 5.7 mm | 13.6 | 73 N |
+| 0° | 2.0 mm | 12.6 | 79 N |
+
+## Printed parts (PETG; PA-CF for the lever if it will see heavy use)
+| Part | Qty | Print orientation |
 |---|---|---|
-| `hinge_base` | 2 (1 mirrored) | PETG / PA-CF, or 6061 aluminium |
-| `hinge_lid` | 2 (1 mirrored) | PETG / PA-CF, or 6061 aluminium |
-| `front_bracket` | 1 | PA-CF or 6061 aluminium |
-| `pressure_pad` | 1 | PETG, or UHMW / acetal (lower friction) |
-| `lever` | 1 | PA-CF at 100% infill, printed on its side, or 6061 aluminium |
-| Base board 280 × 220 × 19 mm | 1 | Hardwood (maple, beech, oak) |
-| Lid board 200 × 200 × 19 mm | 1 | Hardwood |
+| `hinge_base` | 2 (flip one) | on its side |
+| `hinge_lid` | 2 (flip one) | on its side |
+| `clevis` | 1 | foot down (pin hole bridges) |
+| `roller_bracket` | 1 | plate down |
+| `lever` | 1 | on its side (layers run along the bending load) |
+| `grip` | 1 | standing, end cap down |
 
-The lever's peak bending stress is about 21 MPa at 200 N. That gives a safety factor of about 2 in printed PETG. Use PA-CF or aluminium if it will see heavy use.
+## Hardware
+- 1× 608 bearing + M8 × 30 bolt + nylock (roller)
+- 1× M8 × 45 bolt + nylock + 2 washers, 2× flanged bushing 8 × 10 mm (lever pivot)
+- 2× M6 × 35 bolt + nylock + washers (hinge pins)
+- 2× M6 tee-nut + M6 × 25 bolt (clevis into the base)
+- 10× #8 × 5/8" pan-head wood screws, 1× M4 × 40 bolt + nut (grip retainer)
 
-### Hardware
-- 2× M6 × 35 bolt + nylock + 4 washers (hinge pins)
-- 1× M8 × 45 bolt or shoulder bolt + nylock + 2 washers (lever pivot)
-- 2× flanged bushing 8 ID × 10 OD (bronze or igus), pressed into the lever
-- 2× M6 × 40 bolt + washers + nylock (front bracket through the base)
-- 16× #8 × 5/8" (4 × 16 mm) countersunk wood screws, plus 2× 4 × 30 mm into the base's front edge
-- 4× rubber feet, ≥ 6 mm tall (to clear the nuts under the base)
-
-## Build
-1. Cut and round over the two boards. Drill them using `out/base_board_drill.dxf` and `out/lid_board_drill.dxf` (1:1, origin at the board centre).
-2. Bolt the front bracket on with M6 through-bolts and add the 2 edge screws.
-3. Screw the base hinge brackets to the base and the lid brackets plus pad to the lid.
-4. Set the lid on a 2 mm spacer and fit the M6 hinge pins.
-5. Press the bushings into the lever and fit it with the M8 pin. Add rubber feet.
-
-## Files
-- `out/press_assembly.step`: full colour assembly (Fusion / SolidWorks / Onshape / FreeCAD)
-- `out/parts/*.step|.stl`: each non-wood part
-- `out/*_drill.dxf`: drilling templates for the two boards
+## Wood
+Base 280 × 300 × 19 mm, lid 200 × 200 × 19 mm, hardwood. Drill using `out/*_drill.dxf` (1:1, origin at the board centre).
+The lever sits on the left so a right-handed user pushes with the right hand. For a left-handed user, mirror the clevis, roller and drill pattern (`Y → −Y`).
 
 ```bash
 pip install cadquery matplotlib
-python press.py    # exports + interference check + mechanical advantage
+python press.py    # exports + interference sweeps + force table
 python render.py   # preview
 ```
