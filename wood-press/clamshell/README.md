@@ -1,60 +1,45 @@
-# Clamshell Press: Hinge + Ergonomic Handle
+# Clamshell press: 100 % printed hardware
 
-The simplest two-plank press: **a hinge at one end, a handle at the other.**
-Only two pieces of wood. All printed parts are flat profiles or round sleeves, so none needs supports. The pins and grip core are steel.
-Parametric CadQuery model: change `P` in `press.py` and rebuild.
+Two planks of wood plus printed parts only. No screws, bolts, rods or inserts.
 
 ![preview](out/press_preview.png)
 
-## Handle (top plank, front end)
-| Feature | Value | Why |
-|---|---|---|
-| Grip | **Ø35 mm barrel, tapering to Ø32 at the ends** | Power-grip range is 30–40 mm |
-| Grip length | **120 mm** between legs | Fits a 95th-percentile hand width (~97 mm) with margin |
-| Spinning sleeve on an M10 steel rod | sleeve turns freely | No skin twist. The steel core takes the bending, not the plastic |
-| Reach | grip axis **45 mm beyond the plank end**, **48 mm above it** | Push down with a straight wrist. The bar sits past the plank, so fingers wrap all the way round |
-| Finger clearance under the grip | **52 mm** | Above the ~45 mm guideline |
-| Grip inside the base footprint | **30 mm** | The press can't tip forward when you lean on it |
-| Legs | curved, 14 mm thick, printed flat | Layers follow the bending load; the rod hole prints round |
-| Fixing | 2× **M6 threaded inserts** per leg, 13 mm deep | The standard wood fixing. Nothing pokes through the pressing face |
+## Design rules
+- **Nothing goes through the wood and both pressing faces stay clean.** Every printed part clamps the plank's *side edges*.
+- **One fastener everywhere:** an octagonal printed dowel, press-fit into a Ø10 hole. The press force loads it in **shear**, so it cannot pull out.
+- **Printed hinge:** a Ø12 pin in double shear (outer slab / leaf / inner ear), locked by a tapered key.
+- **Style is function:** flat 10 mm slabs and 45° chamfers. That modern, minimal look is also why every part prints **without supports**.
 
-## Hinge (other end)
-| Feature | Value | Why |
-|---|---|---|
-| Type | **double-shear clevis**: two ears on the base, one tongue on the top plank | Pin supported on both sides, so it is stronger and has less play than a single-shear hinge |
-| Pin | M8 bolt + nylock, ×2 hinges at ±70 mm | |
-| Pin height | level with the top plank's upper face | The planks meet **parallel** at the set 2 mm gap |
-| Open stop | built-in bar on the clevis | The lid **stays open by itself at ~112°**, so you have both hands free to load dough |
-| Base fixing | 2× M6 bolts **up from underneath** into nut pockets | Bolt heads sit in the base's underside, not the food face, and the joint takes the uplift |
-| Lid fixing | 2× M6 threaded inserts | Not drilled through |
+## Print list (PETG or PLA+, 4 walls, 40 % gyroid)
+| Part | Qty | Orientation | Note |
+|---|---|---|---|
+| `handle` (one piece) | 1 | grip face down | 153 × 240 mm footprint → needs a ≥ 250 mm bed (fits diagonally on 235) |
+| `hinge_leaf` | 2 | flat | mirror the second one in the slicer |
+| `hinge_base` | 2 | standing on the rear face | teardrop pin hole, mirror the second one |
+| `hinge_pin` | 2 | on its flat | |
+| `pin_key` | 2 | flat | |
+| `dowel` | 12 | on a flat | 100 % infill |
+| `drill_jig` | 1 | outer face down | |
 
-## Forces
-- The grip is 280 mm from the hinge pin and the dough centre is 125 mm from it, giving **leverage of 2.24:1**.
-- Pushing with 300 N (≈ 30 kg, leaning on it) puts about **670 N on the dough**. The hinge pins then carry about 370 N, split across two double-shear M8 pins, which is easy.
-- Grip rod: about 160 MPa at 300 N. Use **8.8 or A2-70 stainless** threaded rod (rated 450–640 MPa), not 4.8.
-- For more force, increase `grip_reach`. Each extra 50 mm adds about +0.4 to the leverage, and the base gets longer to match.
+## Wood
+- Base: 355 × 240 × 19 mm. Lid: 220 × 220 × 19 mm.
+- **Holes:** Ø10, 16 deep, centred in the edge thickness, **20 mm and 70 mm from the plank end**. Use the jig: fence on the end, flange on the top face, drill through the guides.
+  - Lid: both side edges at both ends (8 holes).
+  - Base: both side edges at the hinge end (4 holes).
 
-## Parts
-| Printed (PETG) | Qty | Print orientation |
-|---|---|---|
-| `hinge_clevis` | 2 | standing on its rear face |
-| `hinge_tongue` | 2 | flat |
-| `handle_leg` | 2 | flat |
-| `grip_sleeve` | 1 | standing |
+## Assembly
+1. Drill the 12 holes with the jig.
+2. Fit the handle over the lid's front end and the leaves on the rear end. Tap the dowels in through the slabs; the heads sit flush. A drop of wood glue makes it permanent.
+3. Fit the hinge bases on the base's rear end and dowel them the same way.
+4. Line up the knuckles, slide in each pin from outside, then tap the key down through the slot.
 
-**Hardware**
-- Grip: 1× M10 × 165 threaded rod (8.8 or A2-70) + 2× M10 dome nuts + 2× washers
-- Hinges: 2× M8 × 50 bolt + nylock + 4× washers
-- Fixings: 8× M6 threaded inserts for wood + 8× M6 × 16 bolts; 4× M6 × 30 bolts + 4× nuts (hinges up through the base)
+## Numbers (checked in `press.py`)
+- No interference closed or anywhere from 0° to 100°. The lid rests on the printed stop at **~102°** and stays open by itself.
+- Pin is level with the lid's top face, so the planks are **parallel at 2 mm** when closed.
+- **Mechanical advantage 2.3:** 300 N on the grip puts ~690 N on the dough.
+- Grip: 220 mm wide D-profile (Ø32 round back, flat face for the palm), 44 mm finger clearance, sitting 27 mm inside the base edge so it won't tip.
 
-**Wood**
-- Base: 335 × 240 × 19 mm. It extends under the grip.
-- Top plank: 220 × 220 × 19 mm.
-- Hardwood.
-- Drilling templates: `out/base_drill.dxf` and `out/lid_drill.dxf`.
-
-```bash
-pip install cadquery matplotlib
-python press.py    # exports + interference sweep + stop angle + force/ergonomic numbers
-python render.py   # preview
-```
+## Files
+- `press.py`: parametric model plus checks. Running it writes `out/press_assembly.step` and `out/parts/*.step|stl`.
+- `render.py`: writes `out/press_preview.png`.
+- `press_hardware.py`: previous version with metal hardware (M8 pins, M10 rod, M6 inserts), kept for reference. Running it overwrites `out/`.

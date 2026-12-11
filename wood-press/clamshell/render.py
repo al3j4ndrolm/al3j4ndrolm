@@ -34,21 +34,25 @@ def panel(ax, shapes, elev, azim, lim, title):
 
 fig = plt.figure(figsize=(16, 13), facecolor="white")
 panel(fig.add_subplot(2, 2, 1, projection="3d"), M.pose(parts, 0), 24, 35,
-      ((-160, 190), (-130, 130), (-20, 120)), "Closed — push down on the bar grip")
-panel(fig.add_subplot(2, 2, 2, projection="3d"), M.pose(parts, 112), 22, 40,
-      ((-160, 190), (-130, 130), (-20, 330)), "Open — lid rests on the hinge stop (~112°)")
+      ((-160, 210), (-130, 130), (-20, 120)), "Closed — push down on the D-grip")
+panel(fig.add_subplot(2, 2, 2, projection="3d"), M.pose(parts, 102), 22, 40,
+      ((-160, 210), (-130, 130), (-20, 330)), "Open — lid rests on the printed stop (~102°)")
 side = {k: v for k, v in M.pose(parts, 0).items() if not k.endswith("_L")}
 panel(fig.add_subplot(2, 2, 3, projection="3d"), side, 0, -90,
-      ((-160, 190), (-130, 130), (-20, 100)), "Side — hinge pin level with lid top, grip reaches past the edge")
-lay, x = {}, -150
-for n in ["hinge_clevis_R", "hinge_tongue_R", "handle_leg_R", "grip_sleeve"]:
-    sh, c = parts[n][0].val(), parts[n][1]
+      ((-160, 210), (-130, 130), (-20, 100)), "Side — pin level with lid top, grip 27 mm inside the base")
+singles = [("handle", parts["handle"]), ("hinge_leaf", parts["hinge_leaf_R"]),
+           ("hinge_base", parts["hinge_base_R"]), ("hinge_pin", parts["hinge_pin_R"]),
+           ("pin_key", parts["pin_key_R"]), ("dowel", (M.dowel(), M.ACCENT)),
+           ("drill_jig", (M.drill_jig(), M.STONE))]
+lay, x = {}, 0
+for n, (wp, c) in singles:
+    sh = wp.val()
     bb = sh.BoundingBox()
-    sh = sh.translate(cq.Vector(-bb.xmin + x, -bb.center.y, -bb.zmin))
-    lay[n] = (sh, c)
-    x += bb.xlen + 30
+    lay[n] = (sh.translate(cq.Vector(-bb.xmin + x, -bb.center.y, -bb.zmin)), c)
+    x += bb.xlen + 25
 panel(fig.add_subplot(2, 2, 4, projection="3d"), lay, 28, -60,
-      ((-160, x - 160), (-90, 90), (0, 90)), "Printed parts — hinge clevis, hinge tongue, handle leg, grip")
+      ((0, x), (-130, 130), (0, 90)),
+      "Every printed part — handle, leaf, base, pin, key, dowel, drill jig")
 plt.tight_layout()
 plt.savefig(Path(__file__).parent / "out" / "press_preview.png", dpi=110)
 print("saved")
