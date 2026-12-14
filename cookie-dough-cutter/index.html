@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dough log slicer blueprint</title>
+<meta name="claude:search" content="A technical blueprint for a 3D-printable cookie dough log slicer: a slotted cradle and a wire harp that cut a 44 x 40 x 200 mm slice-and-bake log into twenty even 10 mm slices in one press. White line drawings on blueprint blue with an isometric exploded view, dimensioned orthographic views, a print and assembly guide and a parts list. Also known as a dough slicing guide, cheese-harp style cutter or slice-and-bake jig.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f3b85;--deep:#0a2c66;--ink:#f2f6ff;--dim:#a9c0ec;--line:#e8f0ff;--grid:rgba(255,255,255,.07);--wire:#ff5a3c;--dough:#e9b872;--dough2:#c98d45;--dough3:#f6d49e}
+:root[data-theme=light]{color-scheme:dark}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/24px 24px,var(--bg) linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/24px 24px;background-color:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3,.lab{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:600;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(26px,3vw,34px);margin-bottom:18px}
+h3{font-size:22px;margin-bottom:6px}
+p{margin:0 0 12px;max-width:68ch}
+.lede{color:var(--dim);font-size:17px;margin-top:10px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:clamp(20px,4vw,48px);align-items:center}
+.figs{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:22px}
+.fig b{display:block;font:600 40px/1 "Barlow Condensed",sans-serif}
+.fig span{color:var(--dim);font-size:14px}
+.fig.hot b{color:var(--wire)}
+svg{display:block;width:100%;height:auto}
+.iso{border:1.5px solid var(--line);background:var(--deep)}
+.sheet{border:1.5px solid var(--line);padding:clamp(12px,2vw,20px);background:rgba(10,44,102,.55)}
+.views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.full{grid-column:1/-1}
+.scroll{overflow-x:auto}
+.scroll svg{min-width:620px}
+.cap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);margin-top:10px;padding-top:8px;font-size:14px;color:var(--dim)}
+.cap .lab{font-size:20px;color:var(--ink)}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;counter-reset:s}
+.step{border-top:3px solid var(--line);padding-top:12px}
+.step::before{counter-increment:s;content:counter(s);font:600 44px/1 "Barlow Condensed",sans-serif;color:var(--wire);display:block;margin-bottom:6px}
+.step p{font-size:15px;color:var(--dim)}
+.step strong{color:var(--ink)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,4vw,48px)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:9px 10px 9px 0;border-bottom:1px solid rgba(232,240,255,.25);vertical-align:top}
+th{font:600 17px "Barlow Condensed",sans-serif;color:var(--dim)}
+td:first-child{font-weight:600}
+.note{font-size:14px;color:var(--dim);margin-top:12px}
+.title{border:1.5px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:28px}
+.title div{padding:8px 12px;border-right:1px solid var(--line);font-size:14px;color:var(--dim)}
+.title div:last-child{border-right:0}
+.title b{display:block;color:var(--ink);font:600 19px "Barlow Condensed",sans-serif}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.views,.two,.steps{grid-template-columns:minmax(0,1fr)}.title{grid-template-columns:repeat(2,minmax(0,1fr))}.title div:nth-child(2){border-right:0}.title div:nth-child(-n+2){border-bottom:1px solid var(--line)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--dim);font-weight:400}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<section class="band">
+ <div class="wrap hero">
+  <div>
+   <h1>One press, twenty even cookies</h1>
+   <p class="lede">A two-part, 3D-printable slicer for your 44 × 40 × 200 mm dough log. The log sits in a slotted cradle, and a harp of 19 tight wires presses down through it, cutting every slice at once at exactly 10 mm.</p>
+   <div class="figs">
+    <div class="fig hot"><b>20</b><span>slices per press</span></div>
+    <div class="fig"><b>10 mm</b><span>slice thickness</span></div>
+    <div class="fig"><b>2</b><span>printed parts, no supports</span></div>
+   </div>
+  </div>
+  <figure style="margin:0">
+   <svg id="iso" class="iso" role="img" aria-label="Exploded isometric view: the wire harp lifted above the slotted cradle, which holds the dough log"></svg>
+   <div class="cap"><span class="lab">Exploded view</span><span>Harp lifted above the cradle and dough log</span></div>
+  </figure>
+ </div>
+</section>
+
+<section class="band" style="padding-top:0">
+ <div class="wrap">
+  <h2>Drawings, in millimetres</h2>
+  <div class="views">
+   <figure class="sheet full" style="margin:0"><div class="scroll"><svg id="v1" role="img" aria-label="Cradle side view with dimensions"></svg></div>
+    <div class="cap"><span class="lab">A · Cradle, side view</span><span>19 slots at 10 mm pitch; first slot 10 mm from the end stop</span></div></figure>
+   <figure class="sheet" style="margin:0"><svg id="v2" role="img" aria-label="Cradle end section with dough log"></svg>
+    <div class="cap"><span class="lab">B · Cradle, end section</span><span>1 mm clearance around the log</span></div></figure>
+   <figure class="sheet" style="margin:0"><svg id="v5" role="img" aria-label="Assembly end section with harp pressed fully down"></svg>
+    <div class="cap"><span class="lab">C · Assembly, pressed down</span><span>Wire ends 1.5 mm below the floor</span></div></figure>
+   <figure class="sheet full" style="margin:0"><div class="scroll"><svg id="v3" role="img" aria-label="Harp top view with dimensions"></svg></div>
+    <div class="cap"><span class="lab">D · Harp, top view</span><span>Wires shown in red; two push braces on top</span></div></figure>
+   <figure class="sheet full" style="margin:0"><div class="scroll"><svg id="v4" role="img" aria-label="Harp side view with wire holes and tie-off pegs"></svg></div>
+    <div class="cap"><span class="lab">E · Harp, side view</span><span>Ø1.2 mm wire holes in both plates, in a 0.8 mm deep lacing groove</span></div></figure>
+  </div>
+ </div>
+</section>
+
+<section class="band" style="background:var(--deep)">
+ <div class="wrap">
+  <h2>Build and use it</h2>
+  <div class="steps">
+   <div class="step"><h3>Print both parts</h3><p><strong>PETG</strong>, 0.2 mm layers, 4 walls, 20% infill, no supports. Print the cradle open side up and the harp upside down, braces on the bed. Clear the wire holes with a 1.2 mm drill bit or a needle.</p></div>
+   <div class="step"><h3>String the harp</h3><p>Tie <strong>0.4 mm monofilament</strong> (20 lb) or 0.3 mm stainless cheese wire to one end peg. Lace it across through each hole pair, run it along the outside groove to the next hole, and go back across. Pull it tight and tie it to the last peg. You need about 2 m.</p></div>
+   <div class="step"><h3>Chill the log</h3><p>Give it <strong>30 min in the fridge</strong> or 15 min in the freezer. Firm dough cuts clean and keeps a square edge. Slide it into the cradle until it touches the end stop.</p></div>
+   <div class="step"><h3>Press once</h3><p>Set the harp over the cradle and press <strong>evenly on both braces</strong> until the plates touch the counter. Lift the harp off, then tip the slices out of the open end onto your tray.</p></div>
+  </div>
+  <p class="note">No harp? The cradle also works on its own as a guide. Pull unflavoured floss down through each pair of slots, or use a thin blade no thicker than 1.5 mm.</p>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap two">
+  <div>
+   <h2>Parts</h2>
+   <table class="stack">
+    <thead><tr><th>Part</th><th>Size (L × W × H)</th><th>Notes</th></tr></thead>
+    <tbody>
+     <tr><td>Cradle</td><td>207 × 56 × 48</td><td>5 mm walls, 8 mm floor, closed end stop</td></tr>
+     <tr><td>Harp</td><td>220 × 69 × 56</td><td>81 mm wide with the pegs; needs a 220 × 220 mm bed</td></tr>
+     <tr><td>Wire</td><td>About 2 m</td><td>0.4 mm monofilament or 0.3 mm stainless</td></tr>
+    </tbody>
+   </table>
+   <p class="note">Food contact: PETG is the usual choice for printed kitchen tools. Wash by hand in warm water. Layer lines can hold dough, so a quick brush helps.</p>
+  </div>
+  <div>
+   <h2>Key fits</h2>
+   <table class="stack">
+    <thead><tr><th>Feature</th><th>Value</th><th>Why</th></tr></thead>
+    <tbody>
+     <tr><td>Log clearance</td><td>1 mm per side</td><td>The log slides in without squashing</td></tr>
+     <tr><td>Slot width</td><td>2 mm</td><td>Wire passes freely, ±0.5 mm harp play included</td></tr>
+     <tr><td>Harp fit</td><td>0.5 mm per side</td><td>Plates slide on the cradle walls and keep the wires vertical</td></tr>
+     <tr><td>Wire depth</td><td>6.5 mm up, 1.5 mm below the floor</td><td>Cuts through the bottom of every slice</td></tr>
+     <tr><td>Brace height</td><td>2 mm above the log</td><td>The press stops on the counter, not on the dough</td></tr>
+    </tbody>
+   </table>
+  </div>
+ </div>
+ <div class="wrap">
+  <div class="title">
+   <div>Drawing<b>Dough log slicer</b></div>
+   <div>Log<b>44 × 40 × 200 mm</b></div>
+   <div>Units<b>mm, not to scale</b></div>
+   <div>Pitch<b>10 mm → 20 slices</b></div>
+  </div>
+ </div>
+</section>
+
+<script>
+{
+// ---- shared geometry (matches cutter.py) ----
+const G={STOP:5,IN_L:202,IN_W:46,WALL:5,FLOOR:8,GROOVE:3,SLOT:2,LOG:[44,40,200],FIT:.5,PLATE:6,BRACE:6,HOLE:1.2};
+G.CW=G.IN_W+2*G.WALL;G.CL=G.STOP+G.IN_L;G.CH=G.FLOOR+G.LOG[1];
+G.HWI=G.CW+2*G.FIT;G.HW=G.HWI+2*G.PLATE;G.HLI=G.CL+2*G.FIT;G.HL=G.HLI+2*G.PLATE;G.HH=G.CH+2+G.BRACE;
+G.WZ=G.FLOOR-G.GROOVE+1.5;
+const cuts=[];for(let i=1;G.STOP+10*i<G.STOP+G.LOG[2]-.5;i++)cuts.push(G.STOP+10*i);
+const braces=[G.CL*.33,G.CL*.67];
+const H0=-G.FIT-G.PLATE; // harp origin in cradle coords
+const f=n=>+n.toFixed(1);
+
+// ---- isometric exploded view ----
+function iso(){
+ const c=[.42,-1,.75],n=Math.hypot(...c),C=c.map(v=>v/n);
+ const r=[-C[1],C[0],0],rn=Math.hypot(...r),R=r.map(v=>v/rn);
+ const U=[C[1]*R[2]-C[2]*R[1],C[2]*R[0]-C[0]*R[2],C[0]*R[1]-C[1]*R[0]];
+ const P=p=>[p[0]*R[0]+p[1]*R[1]+p[2]*R[2],-(p[0]*U[0]+p[1]*U[1]+p[2]*U[2])];
+ const D=p=>p[0]*C[0]+p[1]*C[1]+p[2]*C[2];
+ const boxes=[];
+ const add=(x,y,z,sx,sy,sz,k,o)=>boxes.push({x,y,z,sx,sy,sz,k,o:o??{c:0,d:1,h:3,w:4}[k]});
+ // cradle
+ add(0,0,0,G.CL,G.CW,G.FLOOR,'c');add(0,G.WALL,G.FLOOR,G.STOP,G.IN_W,G.LOG[1],'c');
+ const edges=[0,...cuts.map(x=>x-G.SLOT/2),G.CL];
+ for(let i=0;i<edges.length-1;i++){const a=i?edges[i]+G.SLOT:0,b=edges[i+1];add(a,0,G.FLOOR,b-a,G.WALL,G.LOG[1],'c',2);add(a,G.CW-G.WALL,G.FLOOR,b-a,G.WALL,G.LOG[1],'c')}
+ // log
+ add(G.STOP,G.WALL+1,G.FLOOR,G.LOG[2],G.LOG[0],G.LOG[1],'d');
+ // harp, exploded upward
+ const L=100,hx=H0,hy=H0;
+ add(hx,hy,L,G.HL,G.PLATE,G.HH,'h');add(hx,G.CW+G.FIT,L,G.HL,G.PLATE,G.HH,'h');
+ add(hx,-G.FIT,L,G.PLATE,G.HWI,G.HH,'h');add(G.CL+G.FIT,-G.FIT,L,G.PLATE,G.HWI,G.HH,'h');
+ braces.forEach(b=>add(b-5,-G.FIT,L+G.HH-G.BRACE,10,G.HWI,G.BRACE,'h'));
+ cuts.forEach(x=>add(x-.35,-G.FIT,L+G.WZ-.35,.7,G.HWI,.7,'w'));
+ const pal={c:['#2f63bd','#1d4c9c','#3d74d1'],d:[`var(--dough3)`,`var(--dough2)`,`var(--dough)`],h:['#5b8fe6','#3a6fca','#79a6f0'],w:['#ff5a3c','#ff5a3c','#ff5a3c']};
+ boxes.forEach(b=>b.dp=D([b.x+b.sx/2,b.y+b.sy/2,b.z+b.sz/2]));
+ boxes.sort((a,b)=>a.o-b.o||a.dp-b.dp);
+ let mnx=1e9,mny=1e9,mxx=-1e9,mxy=-1e9,out='';
+ const poly=(pts,fill,k)=>{const q=pts.map(P);q.forEach(([x,y])=>{mnx=Math.min(mnx,x);mny=Math.min(mny,y);mxx=Math.max(mxx,x);mxy=Math.max(mxy,y)});
+  return `<polygon points="${q.map(p=>p.map(f).join(',')).join(' ')}" fill="${fill}" stroke="${k=='w'?'none':'#e8f0ff'}" stroke-width="${k=='d'?.6:.45}" stroke-linejoin="round"${k=='h'?' fill-opacity=".55"':''}/>`};
+ for(const b of boxes){const{x,y,z,sx,sy,sz,k}=b,X=x+sx,Y=y+sy,Z=z+sz,p=pal[k];
+  out+=poly([[x,y,Z],[X,y,Z],[X,Y,Z],[x,Y,Z]],p[0],k);   // top
+  out+=poly([[x,y,z],[X,y,z],[X,y,Z],[x,y,Z]],p[2],k);   // front (-y)
+  out+=poly([[X,y,z],[X,Y,z],[X,Y,Z],[X,y,Z]],p[1],k);}  // side (+x)
+ // labels
+ const lab=(pt,t,dx,dy)=>{const[x,y]=P(pt);return `<text x="${f(x+dx)}" y="${f(y+dy)}" font-size="9" fill="#e8f0ff" font-family="Barlow Condensed,sans-serif" font-weight="600">${t}</text><line x1="${f(x)}" y1="${f(y)}" x2="${f(x+dx*.8)}" y2="${f(y+dy*.8)}" stroke="#e8f0ff" stroke-width=".5"/>`};
+ out+=lab([G.CL-40,0,G.CH/2],'Cradle',28,26)+lab([170,G.CW*.6,G.CH],'Dough log',34,14)+lab([H0,H0,100+G.HH],'Wire harp',-34,-10)+lab([cuts[2],G.HWI*.7,100+G.WZ],'19 wires',-46,24);
+ const pad=14,s=document.getElementById('iso');
+ s.setAttribute('viewBox',`${f(mnx-pad-30)} ${f(mny-pad)} ${f(mxx-mnx+2*pad+40)} ${f(mxy-mny+2*pad+10)}`);s.innerHTML=out;
+}
+
+// ---- orthographic helpers (drawing coords: y up) ----
+function view(id,b,fs,body){
+ const [x0,y0,x1,y1]=b,s=document.getElementById(id);
+ s.setAttribute('viewBox',`${x0} ${-y1} ${x1-x0} ${y1-y0}`);
+ s.innerHTML=`<g fill="none" stroke="#e8f0ff" stroke-width="${f(fs*.09)}" stroke-linejoin="round" font-family="Barlow Condensed,sans-serif" font-size="${fs}" font-weight="500">${body(fs)}</g>`;
+}
+const R=(x,y,w,h,o='')=>`<rect x="${f(x)}" y="${f(-y-h)}" width="${f(w)}" height="${f(h)}" ${o}/>`;
+const Ln=(x1,y1,x2,y2,o='')=>`<line x1="${f(x1)}" y1="${f(-y1)}" x2="${f(x2)}" y2="${f(-y2)}" ${o}/>`;
+const T=(x,y,t,o='')=>`<text x="${f(x)}" y="${f(-y)}" fill="#e8f0ff" stroke="none" ${o}>${t}</text>`;
+const dash=fs=>`stroke-dasharray="${f(fs*.5)} ${f(fs*.3)}" stroke-width="${f(fs*.06)}"`;
+// dimension: horizontal (dir 'h') at height y, or vertical ('v') at x
+function dim(dir,a,b,at,label,fs,from){
+ const w=fs*.06,ah=fs*.55,aw=fs*.22,ext=`stroke-width="${f(w)}" stroke="#a9c0ec"`;
+ let s='';
+ if(dir=='h'){
+  if(from!=null)s+=Ln(a,from,a,at+fs*.4*Math.sign(at-from),ext)+Ln(b,from,b,at+fs*.4*Math.sign(at-from),ext);
+  s+=Ln(a,at,b,at,ext);
+  s+=`<path d="M${f(a)} ${f(-at)}l${f(ah)} ${f(-aw)}v${f(2*aw)}zM${f(b)} ${f(-at)}l${f(-ah)} ${f(-aw)}v${f(2*aw)}z" fill="#a9c0ec" stroke="none"/>`;
+  s+=T((a+b)/2,at+fs*.35,label,'text-anchor="middle"');
+ }else{
+  if(from!=null)s+=Ln(from,a,at+fs*.4*Math.sign(at-from),a,ext)+Ln(from,b,at+fs*.4*Math.sign(at-from),b,ext);
+  s+=Ln(at,a,at,b,ext);
+  s+=`<path d="M${f(at)} ${f(-a)}l${f(-aw)} ${f(-ah)}h${f(2*aw)}zM${f(at)} ${f(-b)}l${f(-aw)} ${f(ah)}h${f(2*aw)}z" fill="#a9c0ec" stroke="none"/>`;
+  s+=`<text transform="translate(${f(at-fs*.35)} ${f(-(a+b)/2)}) rotate(-90)" text-anchor="middle" fill="#e8f0ff" stroke="none">${label}</text>`;
+ }
+ return s;
+}
+const dough='fill="var(--dough)" fill-opacity=".85" stroke="var(--dough2)"';
+const wire=fs=>`stroke="var(--wire)" stroke-width="${f(fs*.14)}"`;
+
+iso();
+
+// A: cradle side view (x,z)
+view('v1',[-22,-22,240,64],6.5,fs=>{
+ let s=R(0,0,G.CL,G.CH);
+ s+=Ln(G.STOP,G.FLOOR,G.CL,G.FLOOR,dash(fs))+Ln(G.STOP,G.FLOOR,G.STOP,G.CH,dash(fs));
+ cuts.forEach(x=>s+=R(x-G.SLOT/2,G.FLOOR-G.GROOVE,G.SLOT,G.CH-G.FLOOR+G.GROOVE,'fill="#0a2c66"'));
+ s+=dim('h',0,G.CL,-12,'207',fs,0);
+ s+=dim('h',0,cuts[0],G.CH+8,'15',fs,G.CH);
+ s+=dim('h',cuts[0],cuts[1],G.CH+8,'10',fs,G.CH);
+ s+=dim('h',cuts[1],cuts.at(-1),G.CH+8,'17 × 10 = 170',fs,G.CH);
+ s+=dim('v',0,G.CH,-10,'48',fs,0);
+ s+=dim('v',0,G.FLOOR,G.CL+8,'8',fs,G.CL);
+ s+=dim('v',0,G.FLOOR-G.GROOVE,G.CL+22,'5',fs,G.CL);
+ s+=T(G.STOP+2,G.FLOOR-G.GROOVE-6.5,'end stop','font-size="'+f(fs*.8)+'" fill="#a9c0ec"');
+ s+=T(G.CL-26,G.FLOOR-G.GROOVE-6.5,'open end','font-size="'+f(fs*.8)+'" fill="#a9c0ec"');
+ return s;});
+
+// B: cradle end section (y,z)
+view('v2',[-18,-20,80,62],4.6,fs=>{
+ const W=G.WALL,F=G.FLOOR;
+ let s=`<path d="M0 0H${G.CW}V${-G.CH}H${G.CW-W}V${-F}H${W}V${-G.CH}H0Z" fill="#2f63bd" fill-opacity=".45"/>`;
+ s+=R(W,F-G.GROOVE,G.IN_W,G.GROOVE,dash(fs)+' stroke="#a9c0ec"');
+ s+=R(W+1,F,G.LOG[0],G.LOG[1],dough);
+ s+=T(G.CW/2,F+G.LOG[1]/2,'log 44 × 40','text-anchor="middle" fill="#14110f" font-weight="600"');
+ s+=dim('h',0,G.CW,-10,'56',fs,0);
+ s+=dim('h',W,G.CW-W,G.CH+7,'46',fs,G.CH);
+ s+=dim('v',0,G.CH,-9,'48',fs,0);
+ s+=dim('v',0,F,G.CW+7,'8',fs,G.CW);
+ s+=dim('v',F-G.GROOVE,F,G.CW+14,'3',fs,G.CW);
+ s+=T(G.CW+2,-6,'wall 5','font-size="'+f(fs*.85)+'" fill="#a9c0ec"');
+ return s;});
+
+// C: assembly section (y,z)
+view('v5',[-22,-20,90,70],4.6,fs=>{
+ const W=G.WALL,F=G.FLOOR,hy=H0;
+ let s=`<path d="M0 0H${G.CW}V${-G.CH}H${G.CW-W}V${-F}H${W}V${-G.CH}H0Z" fill="#2f63bd" fill-opacity=".45"/>`;
+ s+=R(W+1,F,G.LOG[0],G.LOG[1],dough);
+ s+=R(hy,0,G.PLATE,G.HH,'fill="#5b8fe6" fill-opacity=".5"')+R(G.CW+G.FIT,0,G.PLATE,G.HH,'fill="#5b8fe6" fill-opacity=".5"');
+ s+=R(-G.FIT,G.HH-G.BRACE,G.HWI,G.BRACE,'fill="#5b8fe6" fill-opacity=".5"');
+ s+=Ln(hy,G.WZ,G.CW+G.FIT+G.PLATE,G.WZ,wire(fs));
+ s+=T(G.CW/2,G.WZ+2,'wire','text-anchor="middle" fill="#ff8a73" font-weight="600"');
+ s+=dim('v',0,G.WZ,hy-7,'6.5',fs,hy);
+ s+=dim('v',0,G.HH,G.CW+G.FIT+G.PLATE+7,'56',fs,G.CW+G.PLATE);
+ s+=dim('v',G.CH,G.HH-G.BRACE,G.CW+G.FIT+G.PLATE+15,'2',fs,G.CW/2);
+ s+=dim('h',hy,G.CW+G.FIT+G.PLATE,-10,'69',fs,0);
+ s+=T(G.CW/2,G.HH+2,'push brace','text-anchor="middle" font-size="'+f(fs*.85)+'" fill="#a9c0ec"');
+ return s;});
+
+// D: harp top view (x,y)
+view('v3',[-28,-26,238,96],6.5,fs=>{
+ const x0=H0,y0=H0;
+ let s=`<path d="M${x0} ${-y0}h${G.HL}v${-G.HW}h${-G.HL}zM${-G.FIT} ${G.FIT}v${-G.HWI}h${G.HLI}v${G.HWI}z" fill="#5b8fe6" fill-opacity=".35" fill-rule="evenodd"/>`;
+ cuts.forEach(x=>s+=Ln(x,-G.FIT,x,G.CW+G.FIT,wire(fs)));
+ braces.forEach(b=>s+=R(b-5,-G.FIT,10,G.HWI,'fill="#5b8fe6" fill-opacity=".7"'));
+ [cuts[0]-6,cuts.at(-1)+6].forEach(x=>{s+=R(x-2.5,y0-6,5,6)+R(x-2.5,y0+G.HW,5,6)});
+ s+=dim('h',x0,x0+G.HL,y0-14,'220',fs,y0-6);
+ s+=dim('h',braces[0]-5,braces[0]+5,G.CW+G.FIT+G.PLATE+12,'10',fs,G.CW+G.FIT+G.PLATE);
+ s+=dim('h',x0,braces[0],G.CW+G.FIT+G.PLATE+12,f(braces[0]-x0),fs,G.CW+G.FIT+G.PLATE);
+ s+=dim('v',y0,y0+G.HW,x0-8,'69',fs,x0);
+ s+=dim('v',-G.FIT,G.CW+G.FIT,x0+G.HL+9,'57',fs,G.CL+G.FIT);
+ s+=T(cuts[0]-6,y0-10,'tie-off peg Ø5','text-anchor="middle" font-size="'+f(fs*.8)+'" fill="#a9c0ec"');
+ return s;});
+
+// E: harp side view (x,z)
+view('v4',[-28,-22,238,72],6.5,fs=>{
+ const x0=H0;
+ let s=R(x0,0,G.HL,G.HH,'fill="#5b8fe6" fill-opacity=".35"');
+ s+=Ln(x0,G.WZ-1,x0+G.HL,G.WZ-1,dash(fs))+Ln(x0,G.WZ+1,x0+G.HL,G.WZ+1,dash(fs));
+ cuts.forEach(x=>s+=`<circle cx="${f(x)}" cy="${f(-G.WZ)}" r="${G.HOLE/2}" fill="var(--wire)" stroke="none"/>`);
+ [cuts[0]-6,cuts.at(-1)+6].forEach(x=>s+=`<circle cx="${f(x)}" cy="${f(-(G.WZ+10))}" r="2.5"/>`);
+ braces.forEach(b=>s+=Ln(b-5,G.HH-G.BRACE,b+5,G.HH-G.BRACE,dash(fs))+Ln(b-5,G.HH-G.BRACE,b-5,G.HH,dash(fs))+Ln(b+5,G.HH-G.BRACE,b+5,G.HH,dash(fs)));
+ s+=dim('h',x0,x0+G.HL,-12,'220',fs,0);
+ s+=dim('h',x0,-G.FIT,G.HH+8,'6',fs,G.HH);
+ s+=dim('v',0,G.HH,x0-9,'56',fs,x0);
+ s+=dim('v',0,G.WZ,x0+G.HL+8,'6.5',fs,x0+G.HL);
+ s+=dim('v',G.WZ,G.WZ+10,x0+G.HL+16,'10',fs,x0+G.HL);
+ s+=dim('v',G.HH-G.BRACE,G.HH,braces[1]+12,'6',fs,braces[1]+5);
+ s+=T(cuts[1]+2,G.WZ+4,'19 × Ø1.2 holes','font-size="'+f(fs*.8)+'" fill="#ff8a73"');
+ return s;});
+}
+</script>
+</body>
+</html>
