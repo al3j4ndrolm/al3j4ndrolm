@@ -1,8 +1,10 @@
 import * as Haptics from 'expo-haptics';
 import { SymbolView } from 'expo-symbols';
-import { type ReactNode, useCallback, useRef } from 'react';
-import { Platform, Pressable, Text, type TextProps, type TextStyle, View, type ViewStyle } from 'react-native';
+import { type ReactNode, useCallback, useRef, useState } from 'react';
+import { Animated, Platform, Pressable, Text, type TextProps, type TextStyle, View, type ViewStyle } from 'react-native';
 import { fonts, MARGIN, radius, useTheme } from '../lib/theme';
+import { useReducedMotion } from '../lib/useReducedMotion';
+import { PopIn } from './motion';
 
 export const tap = () => {
   if (Platform.OS !== 'web') Haptics.selectionAsync();
@@ -38,11 +40,11 @@ export function useSinglePress() {
 /**
  * Type scale (HIG sizes). Display styles use the serif; UI text uses SF Pro.
  * Line heights are always set explicitly so large text never clips or overlaps.
- * Instrument Serif's glyph box is ~1.2em tall, so serif line heights are ≥ 1.2× the size.
+ * Instrument Serif's glyph box is ~1.225em tall, so serif line heights are ≥ 1.25× the size.
  */
 const type = {
-  hero: { fontFamily: fonts.serif, fontSize: 112, lineHeight: 134, letterSpacing: -2 },
-  display: { fontFamily: fonts.serif, fontSize: 40, lineHeight: 48, letterSpacing: -0.4 },
+  hero: { fontFamily: fonts.serif, fontSize: 112, lineHeight: 144, letterSpacing: -2 },
+  display: { fontFamily: fonts.serif, fontSize: 40, lineHeight: 50, letterSpacing: -0.4 },
   title: { fontFamily: fonts.serif, fontSize: 32, lineHeight: 40, letterSpacing: -0.2 },
   number: { fontFamily: fonts.serif, fontSize: 30, lineHeight: 36 },
   headline: { fontSize: 17, lineHeight: 22, fontWeight: '600' },
@@ -106,32 +108,40 @@ export function Button({
 }) {
   const t = useTheme();
   const single = useSinglePress();
+  const reduced = useReducedMotion();
+  const [scale] = useState(() => new Animated.Value(1));
   const bg = kind === 'primary' ? t.ink : kind === 'secondary' ? t.track : 'transparent';
   const fg = kind === 'primary' ? t.onInk : kind === 'secondary' ? t.ink : t.secondary;
+  // Physical press feel: a soft spring to 98% and back (opacity only with Reduce Motion).
+  const springTo = (v: number) => {
+    if (reduced || kind === 'plain') return;
+    Animated.spring(scale, { toValue: v, speed: 40, bounciness: v === 1 ? 6 : 0, useNativeDriver: Platform.OS !== 'web' }).start();
+  };
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={single(() => {
-        tap();
-        return onPress();
-      })}
-      style={({ pressed }) => [
-        {
+    <Animated.View style={[style, { transform: [{ scale }] }]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ disabled }}
+        disabled={disabled}
+        onPressIn={() => springTo(0.98)}
+        onPressOut={() => springTo(1)}
+        onPress={single(() => {
+          tap();
+          return onPress();
+        })}
+        style={({ pressed }) => ({
           height: kind === 'plain' ? 44 : 56,
           borderRadius: radius.pill,
           alignItems: 'center',
           justifyContent: 'center',
           paddingHorizontal: 24,
           backgroundColor: bg,
-          opacity: disabled ? 0.3 : pressed ? 0.7 : 1,
-        },
-        style,
-      ]}
-    >
-      <Text style={{ fontSize: 17, lineHeight: 22, fontWeight: kind === 'plain' ? '500' : '600', color: fg }}>{title}</Text>
-    </Pressable>
+          opacity: disabled ? 0.3 : pressed ? 0.8 : 1,
+        })}
+      >
+        <Text style={{ fontSize: 17, lineHeight: 22, fontWeight: kind === 'plain' ? '500' : '600', color: fg }}>{title}</Text>
+      </Pressable>
+    </Animated.View>
   );
 }
 
@@ -163,7 +173,15 @@ export function Row({
         {label}
       </Txt>
       {detail !== undefined && <Txt tone="secondary">{detail}</Txt>}
-      {selected !== undefined && <View style={{ width: 20, alignItems: 'center' }}>{selected && <Icon name="checkmark" color={t.accent} weight="semibold" />}</View>}
+      {selected !== undefined && (
+        <View style={{ width: 20, alignItems: 'center' }}>
+          {selected && (
+            <PopIn>
+              <Icon name="checkmark" color={t.accent} weight="semibold" />
+            </PopIn>
+          )}
+        </View>
+      )}
       {trailing}
     </View>
   );

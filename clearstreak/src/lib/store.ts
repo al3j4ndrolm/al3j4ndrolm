@@ -38,6 +38,8 @@ export type Settings = {
   riskNudges: boolean;
   milestoneAlerts: boolean;
   lockEnabled: boolean;
+  /** Soft UI sounds (always silent when the iPhone's ring/silent switch is on silent). */
+  soundsOn: boolean;
 };
 
 type State = {
@@ -50,6 +52,8 @@ type State = {
   settings: Settings;
   reviewPromptedAt: number | null;
   exitOfferSeen: boolean;
+  /** Milestones already celebrated in the current streak; null until Today first renders. */
+  celebratedMilestones: number | null;
 
   completeOnboarding: (profile: Profile, alreadyCleanDays: number) => void;
   logUrge: (u: Omit<Urge, 'id' | 'at'>) => void;
@@ -57,6 +61,7 @@ type State = {
   updateSettings: (s: Partial<Settings>) => void;
   markReviewPrompted: () => void;
   markExitOfferSeen: () => void;
+  setCelebratedMilestones: (n: number) => void;
   resetAll: () => void;
 };
 
@@ -79,9 +84,10 @@ const initial = {
   bestStreakMs: 0,
   urges: [] as Urge[],
   relapses: [] as Relapse[],
-  settings: { remindersOn: false, reminderHour: 21, riskNudges: true, milestoneAlerts: true, lockEnabled: false } as Settings,
+  settings: { remindersOn: false, reminderHour: 21, riskNudges: true, milestoneAlerts: true, lockEnabled: false, soundsOn: true } as Settings,
   reviewPromptedAt: null as number | null,
   exitOfferSeen: false,
+  celebratedMilestones: null as number | null,
 };
 
 export const useStore = create<State>()(
@@ -96,11 +102,13 @@ export const useStore = create<State>()(
 
       logRelapse: ({ trigger, note }) => {
         const now = Date.now();
-        const streakMs = now - get().startAt;
+        // Clamp: the device clock can move backwards (manual change, timezone travel).
+        const streakMs = Math.max(0, now - get().startAt);
         set({
           relapses: [{ id: id(), at: now, trigger, note, streakMs }, ...get().relapses],
           bestStreakMs: Math.max(get().bestStreakMs, streakMs),
           startAt: now,
+          celebratedMilestones: 0, // a new streak earns its milestones again
         });
       },
 
@@ -109,6 +117,8 @@ export const useStore = create<State>()(
       markReviewPrompted: () => set({ reviewPromptedAt: Date.now() }),
 
       markExitOfferSeen: () => set({ exitOfferSeen: true }),
+
+      setCelebratedMilestones: (n) => set({ celebratedMilestones: n }),
 
       // Keeps exitOfferSeen: erasing data must not re-arm the one-time offer.
       resetAll: () => set({ ...initial, startAt: Date.now(), exitOfferSeen: get().exitOfferSeen }),
@@ -122,7 +132,7 @@ export const useStore = create<State>()(
         const p = (persisted ?? {}) as Partial<State>;
         return { ...current, ...p, settings: { ...current.settings, ...p.settings } };
       },
-      partialize: ({ completeOnboarding, logUrge, logRelapse, updateSettings, markReviewPrompted, markExitOfferSeen, resetAll, ...data }) =>
+      partialize: ({ completeOnboarding, logUrge, logRelapse, updateSettings, markReviewPrompted, markExitOfferSeen, setCelebratedMilestones, resetAll, ...data }) =>
         data,
     },
   ),

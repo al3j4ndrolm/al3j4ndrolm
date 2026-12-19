@@ -4,7 +4,7 @@ import * as StoreReview from 'expo-store-review';
 import * as WebBrowser from 'expo-web-browser';
 import { Alert, Linking, ScrollView, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Group, Icon, Row, Txt } from '../../components/ui';
+import { Group, Icon, Row, Txt, useSinglePress } from '../../components/ui';
 import { MANAGE_SUBSCRIPTIONS_URL, PRIVACY_URL, SUPPORT_EMAIL, TERMS_URL } from '../../lib/config';
 import { requestNotificationPermission } from '../../lib/notifications';
 import { restorePurchases } from '../../lib/purchases';
@@ -20,6 +20,8 @@ export default function Settings() {
   const settings = useStore((s) => s.settings);
   const update = useStore((s) => s.updateSettings);
   const resetAll = useStore((s) => s.resetAll);
+  // One system prompt at a time: a second flick while Face ID / permission is up is ignored.
+  const single = useSinglePress();
   const chevron = <Icon name="chevron.right" size={14} color={t.tertiary} weight="semibold" />;
 
   /** Any reminder toggle: turning one on asks for permission first, or points to iOS Settings. */
@@ -34,7 +36,7 @@ export default function Settings() {
     update({ [key]: on });
   };
   const notifySwitch = (key: 'remindersOn' | 'riskNudges' | 'milestoneAlerts') => (
-    <Switch value={settings[key]} onValueChange={toggleNotify(key)} trackColor={{ true: t.accent }} />
+    <Switch value={settings[key]} onValueChange={single(toggleNotify(key))} trackColor={{ true: t.accent }} />
   );
 
   const toggleLock = async (on: boolean) => {
@@ -86,8 +88,12 @@ export default function Settings() {
         <Row label="Milestones" trailing={notifySwitch('milestoneAlerts')} />
       </Group>
 
+      <Group title="Feel" footer="Soft chimes for milestones, resisted urges and breathing. They follow your silent switch.">
+        <Row first label="Sounds" trailing={<Switch value={settings.soundsOn} onValueChange={(on) => update({ soundsOn: on })} trackColor={{ true: t.accent }} />} />
+      </Group>
+
       <Group title="Privacy" footer="Everything stays on this iPhone. No account, no tracking.">
-        <Row first label="Face ID lock" trailing={<Switch value={settings.lockEnabled} onValueChange={toggleLock} trackColor={{ true: t.accent }} />} />
+        <Row first label="Face ID lock" trailing={<Switch value={settings.lockEnabled} onValueChange={single(toggleLock)} trackColor={{ true: t.accent }} />} />
       </Group>
 
       <Group title="Subscription">

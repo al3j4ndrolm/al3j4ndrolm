@@ -112,10 +112,12 @@ function checkinCopy(input: PlanInput, at: number): Copy {
   const reason = input.reasons.length ? input.reasons[dayIndex(at) % input.reasons.length] : null;
   if (n < 1) return { title: 'Your first day', body: 'The first day asks the most of you. You’re doing it. Take a moment to check in.' };
 
-  const saved = (input.costPerWeek / 7) * (n);
+  const saved = (input.costPerWeek / 7) * n;
   const options: Copy[] = [
-    { title: `Day ${n}`, body: 'How did today go? Ten seconds to check in.' },
-    { title: 'Evening check-in', body: `${n} days without ${habit}. What helped most today?` },
+    { title: `Day ${n}`, body: new Date(at).getHours() >= 15 ? 'How did today go? Ten seconds to check in.' : 'A new day on your streak. Ten seconds to check in.' },
+    new Date(at).getHours() >= 17
+      ? { title: 'Evening check-in', body: `${n} days without ${habit}. What helped most today?` }
+      : { title: 'Morning check-in', body: `${n} days without ${habit}. What will help you today?` },
     reason
       ? { title: 'Remember why', body: `You’re doing this for ${lowerFirst(reason)}. Today counts.` }
       : { title: 'A quiet moment', body: `Another day free from ${habit}. That counts.` },

@@ -3,8 +3,10 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Animated, Easing, Image, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, Hairline, Row, Txt } from '../components/ui';
+import { FadeIn } from '../components/motion';
+import { Button, Hairline, Row, Txt, useSinglePress } from '../components/ui';
 import { habitById } from '../lib/habits';
+import { play } from '../lib/sound';
 import { useStore } from '../lib/store';
 import { fonts, MARGIN, radius, useTheme } from '../lib/theme';
 import { photoUri, useWall, type WallEntry } from '../lib/wall';
@@ -23,6 +25,7 @@ export default function Sos() {
   const insets = useSafeAreaInsets();
   const profile = useStore((s) => s.profile);
   const logUrge = useStore((s) => s.logUrge);
+  const single = useSinglePress();
   const habit = habitById(profile.habit);
 
   const [stage, setStage] = useState<'breathe' | 'log'>('breathe');
@@ -30,6 +33,7 @@ export default function Sos() {
   const [left, setLeft] = useState(TOTAL_SECONDS);
   const [level, setLevel] = useState<number | null>(null);
   const [trigger, setTrigger] = useState<string | null>(null);
+  const [won, setWon] = useState(false);
   const [scale] = useState(() => new Animated.Value(0.6));
   // One thing from the "Why" wall, picked once per SOS session.
   const [remember] = useState<WallEntry | null>(() => {
@@ -45,6 +49,7 @@ export default function Sos() {
       const p = PHASES[i % PHASES.length];
       setPhase(i % PHASES.length);
       if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft);
+      if (i % PHASES.length === 0) play('breath');
       Animated.timing(scale, { toValue: p.to, duration: p.ms, easing: Easing.inOut(Easing.sin), useNativeDriver: Platform.OS !== 'web' }).start();
       timer = setTimeout(() => {
         i += 1;
@@ -61,21 +66,47 @@ export default function Sos() {
     return () => {
       clearTimeout(timer);
       clearInterval(countdown);
+      scale.stopAnimation();
     };
   }, [stage, scale]);
 
-  const save = (resisted: boolean) => {
+  // Shared latch: "I resisted it" and "I gave in" must not both log when tapped together.
+  const save = single((resisted: boolean) => {
     logUrge({ intensity: level === null ? 3 : level * 2 + 1, trigger, resisted });
-    if (resisted) router.back();
-    else router.replace('/relapse');
-  };
+    if (!resisted) return router.replace('/relapse');
+    // A small moment of recognition before closing: success haptic, soft chime, one line.
+    if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    play('resisted');
+    setWon(true);
+    return new Promise<void>((done) =>
+      setTimeout(() => {
+        router.back();
+        done();
+      }, 1100),
+    );
+  });
+
+  if (won) {
+    return (
+      <View style={{ flex: 1, backgroundColor: t.bg, alignItems: 'center', justifyContent: 'center', paddingHorizontal: MARGIN }}>
+        <FadeIn style={{ alignItems: 'center' }}>
+          <Txt variant="display" style={{ textAlign: 'center' }}>
+            Well done.
+          </Txt>
+          <Txt tone="secondary" style={{ marginTop: 10, textAlign: 'center' }}>
+            That’s one more beaten.
+          </Txt>
+        </FadeIn>
+      </View>
+    );
+  }
 
   if (stage === 'breathe') {
     return (
       <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top, paddingBottom: insets.bottom + 12, paddingHorizontal: MARGIN }}>
         <View style={{ height: 44, alignItems: 'flex-end', justifyContent: 'center' }}>
           <Pressable
-            onPress={() => router.back()}
+            onPress={single(() => router.back())}
             hitSlop={8}
             accessibilityRole="button"
             style={{ minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'flex-end' }}

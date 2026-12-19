@@ -16,6 +16,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FadeIn } from '../../components/motion';
 import { Button, Row, Txt, tap } from '../../components/ui';
 import { useStore } from '../../lib/store';
 import { fonts, MARGIN, radius, useTheme } from '../../lib/theme';
@@ -37,10 +38,13 @@ export default function Why() {
   const remove = useWall((s) => s.remove);
   const reasons = useStore((s) => s.profile.reasons);
   const [sheetOpen, setSheetOpen] = useState(false);
+  // Measured card heights (keyed by id and width) keep the two columns truly balanced.
+  const [measured, setMeasured] = useState<Record<string, number>>({});
   const busy = useRef(false);
 
   const colWidth = Math.floor((Math.min(width, 700) - MARGIN * 2 - GAP) / 2);
-  const columns = layout(entries, colWidth);
+  const columns = layout(entries, colWidth, measured);
+  const onMeasure = (key: string, h: number) => setMeasured((m) => (Math.abs((m[key] ?? 0) - h) < 1 ? m : { ...m, [key]: h }));
   const unusedReasons = reasons.filter((r) => !entries.some((e) => e.kind === 'note' && e.text === r));
 
   const run = async (choice: Choice) => {
@@ -148,7 +152,15 @@ export default function Why() {
             {columns.map((col, ci) => (
               <View key={ci} style={{ width: colWidth, gap: GAP + 4 }}>
                 {col.map(({ entry, index }) => (
-                  <WallCard key={entry.id} entry={entry} width={colWidth} tilt={TILTS[index % TILTS.length]} onLongPress={() => confirmDelete(entry)} />
+                  <FadeIn key={entry.id} delay={Math.min(index, 8) * 40} rise={10}>
+                    <WallCard
+                      entry={entry}
+                      width={colWidth}
+                      tilt={TILTS[index % TILTS.length]}
+                      onLongPress={() => confirmDelete(entry)}
+                      onHeight={(h) => onMeasure(`${entry.id}:${colWidth}`, h)}
+                    />
+                  </FadeIn>
                 ))}
               </View>
             ))}
@@ -188,16 +200,21 @@ export default function Why() {
 
 const TILTS = [-1.2, 0.8, 1.2, -0.8];
 
+/** Estimated card height, used until the real height has been measured. */
+function estimate(entry: WallEntry, colWidth: number) {
+  if (entry.kind === 'photo') return FRAME + (colWidth - FRAME * 2) / entry.aspect + (entry.caption ? 52 : 28);
+  const lines = Math.max(1, Math.round((entry.text.length * 8.4) / (colWidth - 36) + 0.35));
+  return 52 + lines * 27;
+}
+
 /** Greedy masonry: each card goes to the currently shorter column, preserving order. */
-function layout(entries: WallEntry[], colWidth: number) {
+function layout(entries: WallEntry[], colWidth: number, measured: Record<string, number>) {
   const cols: { entry: WallEntry; index: number }[][] = [[], []];
   const heights = [0, 0];
   entries.forEach((entry, index) => {
-    const h =
-      entry.kind === 'photo'
-        ? FRAME + (colWidth - FRAME * 2) / entry.aspect + (entry.caption ? 52 : 28)
-        : 40 + Math.ceil((entry.text.length * 10.5) / (colWidth - 36)) * 27;
-    const c = heights[0] <= heights[1] ? 0 : 1;
+    const h = measured[`${entry.id}:${colWidth}`] ?? estimate(entry, colWidth);
+    // Ties go to the right column, so a fresh wall starts left, right, left…
+    const c = heights[0] < heights[1] || (heights[0] === heights[1] && index % 2 === 0) ? 0 : 1;
     cols[c].push({ entry, index });
     heights[c] += h + GAP;
   });
@@ -209,12 +226,25 @@ function Pin() {
   return <View style={{ alignSelf: 'center', width: 8, height: 8, borderRadius: 4, backgroundColor: t.accent, opacity: 0.55 }} />;
 }
 
-export function WallCard({ entry, width, tilt = 0, onLongPress }: { entry: WallEntry; width: number; tilt?: number; onLongPress?: () => void }) {
+export function WallCard({
+  entry,
+  width,
+  tilt = 0,
+  onLongPress,
+  onHeight,
+}: {
+  entry: WallEntry;
+  width: number;
+  tilt?: number;
+  onLongPress?: () => void;
+  onHeight?: (h: number) => void;
+}) {
   const t = useTheme();
   const shadow = { boxShadow: '0px 6px 18px rgba(28,28,26,0.07), 0px 1px 2px rgba(28,28,26,0.05)' };
   return (
     <Pressable
       onLongPress={onLongPress}
+      onLayout={onHeight ? (e) => onHeight(e.nativeEvent.layout.height) : undefined}
       delayLongPress={350}
       accessibilityRole="image"
       accessibilityLabel={entry.kind === 'note' ? entry.text : entry.caption || 'Photo'}

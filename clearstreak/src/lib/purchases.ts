@@ -129,11 +129,10 @@ export async function loadPaywall(): Promise<PaywallData | null> {
   } catch {
     // Unknown eligibility: StoreKit still applies the trial at purchase if eligible; we just don't promise it.
   }
-  // iOS reports UNKNOWN until StoreKit has a receipt; a brand-new user with no purchases is eligible.
-  const isEligible = (pkg: PurchasesPackage) => {
-    const s = eligibility[pkg.product.identifier]?.status;
-    return s === INTRO_ELIGIBILITY_STATUS.INTRO_ELIGIBILITY_STATUS_ELIGIBLE || s === INTRO_ELIGIBILITY_STATUS.INTRO_ELIGIBILITY_STATUS_UNKNOWN;
-  };
+  // Promise a free trial only when StoreKit confirms eligibility (App Review guideline 3.1.2).
+  // If unsure, the trial is still applied at checkout when eligible; we just don't advertise it.
+  const isEligible = (pkg: PurchasesPackage) =>
+    eligibility[pkg.product.identifier]?.status === INTRO_ELIGIBILITY_STATUS.INTRO_ELIGIBILITY_STATUS_ELIGIBLE;
 
   const annual = current.annual ? toPlan(current.annual, 'annual', isEligible(current.annual)) : undefined;
   const weekly = current.weekly ? toPlan(current.weekly, 'weekly', isEligible(current.weekly)) : undefined;
@@ -147,11 +146,14 @@ export async function loadPaywall(): Promise<PaywallData | null> {
   };
 }
 
-export type PurchaseOutcome = 'purchased' | 'cancelled';
+/** 'pending': Ask to Buy / deferred payment, or a purchase with no active entitlement yet. */
+export type PurchaseOutcome = 'purchased' | 'cancelled' | 'pending';
 
 export async function purchase(plan: Plan): Promise<PurchaseOutcome> {
   if (!plan.pkg) {
-    if (__DEV__) usePro.getState().devUnlock();
+    // Only the dev preview has no package; production always loads real packages.
+    if (!__DEV__) throw new Error('This plan is unavailable right now.');
+    usePro.getState().devUnlock();
     return 'purchased';
   }
   try {
@@ -161,10 +163,12 @@ export async function purchase(plan: Plan): Promise<PurchaseOutcome> {
     if (ent?.periodType === 'TRIAL' && ent.expirationDate) {
       scheduleTrialReminder(new Date(ent.expirationDate), `${plan.priceString}/${plan.unit}`).catch(() => {});
     }
-    return hasPro(customerInfo) ? 'purchased' : 'cancelled';
+    // A completed transaction without the entitlement is not a cancel: never show the exit offer for it.
+    return hasPro(customerInfo) ? 'purchased' : 'pending';
   } catch (e) {
     const err = e as { code?: string; userCancelled?: boolean };
     if (err.userCancelled || err.code === PURCHASES_ERROR_CODE.PURCHASE_CANCELLED_ERROR) return 'cancelled';
+    if (err.code === PURCHASES_ERROR_CODE.PAYMENT_PENDING_ERROR) return 'pending';
     throw e;
   }
 }

@@ -10,6 +10,7 @@ Stack: Expo SDK 58 + Expo Router · RevenueCat (StoreKit 2 + remote paywall) · 
 2. **Monetization → Subscriptions**: create group `Clearstreak Pro` with
    - `clearstreak_pro_annual`: 1 year, $39.99, Introductory Offer = Free, 1 week
    - `clearstreak_pro_weekly`: 1 week, $5.99
+   - `clearstreak_pro_annual_offer`: 1 year, $24.99, Introductory Offer = Free, 1 week (the one-time exit offer, optional)
    Fill in the display name and description, and upload a review screenshot of the paywall for each.
 3. **Users and Access → Integrations → In-App Purchase**: generate a key (.p8) for RevenueCat. Note its Key ID and Issuer ID.
 4. Sign the **Paid Apps agreement** and fill in tax and banking details (Business). Subscriptions don't work until you do.
@@ -19,7 +20,8 @@ Stack: Expo SDK 58 + Expo Router · RevenueCat (StoreKit 2 + remote paywall) · 
 2. **Products**: import both product IDs.
 3. **Entitlements**: create `pro` and attach both products.
 4. **Offerings**: create `default` (mark it current) with packages `$rc_annual` → annual and `$rc_weekly` → weekly.
-5. **Paywalls**: create a paywall for `default` from a template. Highlight annual ("7 days free, then $39.99/yr"), then publish.
+5. **Exit offer (optional, recommended)**: create an offering named exactly `exit_offer` with one `$rc_annual` package → `clearstreak_pro_annual_offer`. The app shows it once, when someone backs out of the App Store sheet. Leave it out and the app skips the offer.
+   No RevenueCat Paywall template is needed: the app has its own native paywall, which reads prices and trials from these offerings.
 6. **API keys**: copy the public iOS key (`appl_…`) and put it in `eas.json` in place of `appl_REPLACE_WITH_REVENUECAT_PUBLIC_KEY`. It's a public key, so committing it is fine.
 
 ## 3. Privacy policy URL, ~5 min

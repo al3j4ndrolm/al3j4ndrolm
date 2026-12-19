@@ -54,6 +54,7 @@ Privacy Policy: https://al3j4ndrolm.github.io/clearstreak/privacy.html
 |---|---|---|---|
 | `clearstreak_pro_annual` | 1 year | $39.99 | 1-week free trial |
 | `clearstreak_pro_weekly` | 1 week | $5.99 | none |
+| `clearstreak_pro_annual_offer` | 1 year | $24.99 | 1-week free trial (one-time exit offer, offering `exit_offer`) |
 
 Why: RevenueCat's 2026 data shows hard paywalls convert ~5x freemium, and longer trials convert better than <4-day ones. Lead with annual + trial; weekly is the anchor that makes annual look cheap. Test prices later with RevenueCat Experiments, no app update needed.
 

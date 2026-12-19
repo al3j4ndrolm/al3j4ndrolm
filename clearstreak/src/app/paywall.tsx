@@ -1,8 +1,9 @@
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Alert, Animated, Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, Icon, Txt, tap } from '../components/ui';
+import { useSelectSpring } from '../components/motion';
+import { Button, Icon, Txt, tap, useSinglePress } from '../components/ui';
 import { PRIVACY_URL, TERMS_URL } from '../lib/config';
 import { habitById } from '../lib/habits';
 import { canNotify, TRIAL_REMINDER_LEAD_DAYS } from '../lib/notifications';
@@ -29,6 +30,8 @@ export default function Paywall() {
   const [data, setData] = useState<PaywallData | null | 'error'>(null);
   const [selected, setSelected] = useState<Plan['id']>('annual');
   const [busy, setBusy] = useState(false);
+  // One latch for buy, restore and claim: StoreKit flows must never overlap or double-fire.
+  const single = useSinglePress();
   const [showExit, setShowExit] = useState(false);
   const [remindable, setRemindable] = useState(true);
 
@@ -49,6 +52,10 @@ export default function Paywall() {
     setBusy(true);
     try {
       const outcome = await purchase(plan);
+      if (outcome === 'pending') {
+        Alert.alert('Purchase pending', 'Your purchase is waiting for approval. Clearstreak unlocks as soon as it goes through.');
+        return;
+      }
       if (outcome === 'cancelled' && !isExitOffer && !exitOfferSeen && data && data !== 'error' && data.exitOffer) {
         markExitOfferSeen();
         setShowExit(true);
@@ -86,7 +93,7 @@ export default function Paywall() {
               Check your connection and try again.
             </Txt>
             <Button title="Try again" kind="secondary" onPress={() => (setData(null), load())} style={{ alignSelf: 'stretch', marginTop: 8 }} />
-            <FooterLink label="Restore purchases" onPress={restore} />
+            <FooterLink label="Restore purchases" onPress={single(restore)} />
           </>
         )}
       </View>
@@ -145,7 +152,7 @@ export default function Paywall() {
       </ScrollView>
 
       <View style={{ paddingHorizontal: MARGIN, paddingTop: 12, paddingBottom: insets.bottom + 8, borderTopWidth: 1, borderTopColor: t.hairline, backgroundColor: t.bg }}>
-        <Button title={busy ? 'One moment…' : cta} onPress={() => buy(plan)} disabled={busy} />
+        <Button title={busy ? 'One moment…' : cta} onPress={single(() => buy(plan))} disabled={busy} />
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 10 }}>
           <Icon name="checkmark" size={13} color={t.secondary} weight="semibold" />
           <Txt variant="footnote" tone="secondary">
@@ -153,7 +160,7 @@ export default function Paywall() {
           </Txt>
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 24, marginTop: 4 }}>
-          <FooterLink label="Restore" onPress={restore} />
+          <FooterLink label="Restore" onPress={single(restore)} />
           <FooterLink label="Terms" onPress={() => WebBrowser.openBrowserAsync(TERMS_URL)} />
           <FooterLink label="Privacy" onPress={() => WebBrowser.openBrowserAsync(PRIVACY_URL)} />
         </View>
@@ -165,10 +172,10 @@ export default function Paywall() {
           offer={data.exitOffer}
           regular={data.plans.find((p) => p.id === 'annual') ?? null}
           busy={busy}
-          onClaim={() => {
+          onClaim={single(() => {
             setShowExit(false);
-            buy(data.exitOffer!, true);
-          }}
+            return buy(data.exitOffer!, true);
+          })}
           onDismiss={() => setShowExit(false)}
         />
       )}
@@ -221,60 +228,63 @@ function PlanOption({ plan, selected, savings, onPress }: { plan: Plan; selected
         : `${plan.priceString} billed yearly`
       : 'Billed weekly';
   const right = plan.unit === 'year' && plan.perWeekString ? plan.perWeekString : plan.priceString;
+  const scale = useSelectSpring(selected);
   return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ checked: selected }}
-      onPress={() => {
-        tap();
-        onPress();
-      }}
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 14,
-        minHeight: 76,
-        paddingHorizontal: 16,
-        paddingVertical: 14,
-        borderRadius: radius.md,
-        borderCurve: 'continuous',
-        backgroundColor: t.surface,
-        borderWidth: 1.5,
-        borderColor: selected ? t.ink : 'transparent',
-      }}
-    >
-      <View
-        style={{
-          width: 22,
-          height: 22,
-          borderRadius: 11,
-          borderWidth: selected ? 7 : 1.5,
-          borderColor: selected ? t.ink : t.tertiary,
-          backgroundColor: t.surface,
+    <Animated.View style={{ transform: [{ scale }] }}>
+      <Pressable
+        accessibilityRole="radio"
+        accessibilityState={{ checked: selected }}
+        onPress={() => {
+          tap();
+          onPress();
         }}
-      />
-      <View style={{ flex: 1 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Txt variant="headline">{title}</Txt>
-          {savings !== null && (
-            <View style={{ backgroundColor: t.accentSoft, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2 }}>
-              <Txt variant="footnote" tone="accent" style={{ fontWeight: '600' }}>
-                Save {savings}%
-              </Txt>
-            </View>
-          )}
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 14,
+          minHeight: 76,
+          paddingHorizontal: 16,
+          paddingVertical: 14,
+          borderRadius: radius.md,
+          borderCurve: 'continuous',
+          backgroundColor: t.surface,
+          borderWidth: 1.5,
+          borderColor: selected ? t.ink : 'transparent',
+        }}
+      >
+        <View
+          style={{
+            width: 22,
+            height: 22,
+            borderRadius: 11,
+            borderWidth: selected ? 7 : 1.5,
+            borderColor: selected ? t.ink : t.tertiary,
+            backgroundColor: t.surface,
+          }}
+        />
+        <View style={{ flex: 1 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Txt variant="headline">{title}</Txt>
+            {savings !== null && (
+              <View style={{ backgroundColor: t.accentSoft, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2 }}>
+                <Txt variant="footnote" tone="accent" style={{ fontWeight: '600' }}>
+                  Save {savings}%
+                </Txt>
+              </View>
+            )}
+          </View>
+          <Txt variant="footnote" tone="secondary" style={{ marginTop: 2 }}>
+            {sub}
+          </Txt>
         </View>
-        <Txt variant="footnote" tone="secondary" style={{ marginTop: 2 }}>
-          {sub}
-        </Txt>
-      </View>
-      <View style={{ alignItems: 'flex-end' }}>
-        <Txt variant="headline">{right}</Txt>
-        <Txt variant="footnote" tone="secondary">
-          per week
-        </Txt>
-      </View>
-    </Pressable>
+        <View style={{ alignItems: 'flex-end' }}>
+          <Txt variant="headline">{right}</Txt>
+          <Txt variant="footnote" tone="secondary">
+            per week
+          </Txt>
+        </View>
+      </Pressable>
+    </Animated.View>
   );
 }
 

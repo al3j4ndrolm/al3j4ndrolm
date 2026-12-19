@@ -2,7 +2,8 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, Hairline, Row, Txt } from '../components/ui';
+import { FadeIn } from '../components/motion';
+import { Button, Hairline, Row, Txt, useSinglePress } from '../components/ui';
 import { shortDuration } from '../lib/format';
 import { habitById } from '../lib/habits';
 import { useStore } from '../lib/store';
@@ -14,6 +15,8 @@ export default function RelapseSheet() {
   const profile = useStore((s) => s.profile);
   const startAt = useStore((s) => s.startAt);
   const logRelapse = useStore((s) => s.logRelapse);
+  // One latch for both buttons: the sheet must log at most once and pop exactly once.
+  const single = useSinglePress();
   const [trigger, setTrigger] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [openedAt] = useState(() => Date.now());
@@ -26,10 +29,13 @@ export default function RelapseSheet() {
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
     >
-      <Txt variant="display">A slip isn’t the end.</Txt>
-      <Txt tone="secondary" style={{ marginTop: 10 }}>
-        Your {shortDuration(streak)} still counts. It stays in your history, and what you notice now makes the next streak longer.
-      </Txt>
+      {/* Slow, gentle entrance: this is a hard moment, nothing should feel abrupt. No sound here. */}
+      <FadeIn duration={600} rise={6}>
+        <Txt variant="display">A slip isn’t the end.</Txt>
+        <Txt tone="secondary" style={{ marginTop: 10 }}>
+          Your {shortDuration(streak)} still counts. It stays in your history, and what you notice now makes the next streak longer.
+        </Txt>
+      </FadeIn>
 
       <Txt variant="overline" tone="secondary" style={{ marginTop: 32, marginBottom: 4 }}>
         What happened
@@ -63,12 +69,12 @@ export default function RelapseSheet() {
       <View style={{ marginTop: 28 }}>
         <Button
           title="Begin again"
-          onPress={() => {
+          onPress={single(() => {
             logRelapse({ trigger, note: note.trim() });
             router.back();
-          }}
+          })}
         />
-        <Button title="Cancel" kind="plain" onPress={() => router.back()} style={{ marginTop: 6 }} />
+        <Button title="Cancel" kind="plain" onPress={single(() => router.back())} style={{ marginTop: 6 }} />
       </View>
     </ScrollView>
   );

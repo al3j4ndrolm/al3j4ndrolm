@@ -3,9 +3,14 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import { habitById } from './habits';
+import { useAppLocked } from '../components/AppLock';
 import { ACTION_NEED_HELP, syncNotifications } from './notifications';
 import { usePro } from './purchases';
 import { useStore } from './store';
+
+// expo-notifications has no response API on web (it throws); Platform never changes at runtime.
+const useLastResponse: () => Notifications.NotificationResponse | null | undefined =
+  Platform.OS === 'web' ? () => null : Notifications.useLastNotificationResponse;
 
 /**
  * Keeps engagement notifications in sync with the user's state and routes notification taps.
@@ -34,11 +39,12 @@ export function useEngagementNotifications(ready: boolean) {
 
   useEffect(() => {
     // `ready` means storage is hydrated and subscription status is known.
-    if (!ready || !onboarded) return;
+    // Not onboarded (e.g. right after "Erase all data"): sync an empty plan to cancel everything.
+    if (!ready) return;
     const { profile: p, urges: u, settings: s } = useStore.getState();
     const habitLabel = p.habit === 'custom' && p.customName ? p.customName : habitById(p.habit).label;
     syncNotifications({
-      isPro,
+      isPro: isPro && onboarded,
       startAt: useStore.getState().startAt,
       habitLabel,
       reasons: p.reasons,
@@ -66,14 +72,17 @@ export function useEngagementNotifications(ready: boolean) {
   ]);
 
   // Route taps once the protected app screens are available. Each response is handled once.
-  const response = Notifications.useLastNotificationResponse();
+  const response = useLastResponse();
   const handled = useRef<string | null>(null);
+  const locked = useAppLocked((s) => s.locked);
   useEffect(() => {
     if (Platform.OS === 'web' || !response || !ready || !onboarded || !isPro) return;
+    // Never open a screen above the Face ID lock; this re-runs once the user unlocks.
+    if (useAppLocked.getState().locked) return;
     const key = `${response.notification.request.identifier}:${response.notification.date}:${response.actionIdentifier}`;
     if (handled.current === key) return;
     handled.current = key;
     const url = response.notification.request.content.data?.url;
     if (response.actionIdentifier === ACTION_NEED_HELP || url === '/sos') router.push('/sos');
-  }, [response, ready, onboarded, isPro]);
+  }, [response, ready, onboarded, isPro, locked]);
 }

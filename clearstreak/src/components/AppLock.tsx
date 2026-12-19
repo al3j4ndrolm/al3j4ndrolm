@@ -1,19 +1,34 @@
 import * as LocalAuthentication from 'expo-local-authentication';
+import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Platform, StyleSheet, View } from 'react-native';
+import { create } from 'zustand';
 import { useStore } from '../lib/store';
 import { useTheme } from '../lib/theme';
 import { Button, Icon, Txt } from './ui';
+
+/** Live lock state for code outside this component (e.g. notification taps wait for unlock). */
+export const useAppLocked = create<{ locked: boolean }>(() => ({ locked: false }));
 
 /** Face ID privacy lock: covers the app on launch and whenever it returns from background. */
 export function AppLock() {
   const t = useTheme();
   const enabled = useStore((s) => s.settings.lockEnabled) && Platform.OS !== 'web';
-  const [locked, setLocked] = useState(enabled);
+  const [locked, setLockedState] = useState(enabled);
+  // Mirrors `locked` for the AppState listener, which must not re-prompt once unlocked.
+  const lockedRef = useRef(enabled);
   const busy = useRef(false);
+  // Shown while inactive so the app-switcher snapshot never captures private content.
+  const [covered, setCovered] = useState(false);
+
+  const setLocked = useCallback((v: boolean) => {
+    lockedRef.current = v;
+    useAppLocked.setState({ locked: v });
+    setLockedState(v);
+  }, []);
 
   const unlock = useCallback(async () => {
-    if (busy.current) return;
+    if (busy.current || !lockedRef.current) return;
     busy.current = true;
     try {
       const res = await LocalAuthentication.authenticateAsync({ promptMessage: 'Unlock Clearstreak' });
@@ -21,20 +36,29 @@ export function AppLock() {
     } finally {
       busy.current = false;
     }
-  }, []);
+  }, [setLocked]);
 
   useEffect(() => {
+    // Publish the initial state before any parent effect (e.g. notification routing) reads it.
+    useAppLocked.setState({ locked: enabled && lockedRef.current });
     if (!enabled) return;
-    if (locked) unlock();
+    if (lockedRef.current) unlock();
     const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'background') setLocked(true);
-      if (state === 'active') unlock();
+      setCovered(state !== 'active');
+      if (state === 'background') {
+        setLocked(true);
+        // Natively presented sheets (SOS, slip, why) sit above this overlay; close them so
+        // nothing private shows before Face ID succeeds.
+        if (router.canDismiss()) router.dismissAll();
+      }
+      // The Face ID prompt itself sends the app inactive → active; only prompt when locked.
+      if (state === 'active' && lockedRef.current) unlock();
     });
     return () => sub.remove();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled]);
+  }, [enabled, unlock, setLocked]);
 
-  if (!enabled || !locked) return null;
+  if (!enabled || (!locked && !covered)) return null;
+  if (!locked) return <View style={[StyleSheet.absoluteFill, { backgroundColor: t.bg }]} />;
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: t.bg, alignItems: 'center', justifyContent: 'center', gap: 16 }]}>
       <Icon name="lock.fill" size={28} color={t.secondary} />

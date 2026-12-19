@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CountUp, FadeIn } from '../components/motion';
 import { Button, Hairline, Icon, Metrics, ProgressLine, Row, Txt } from '../components/ui';
 import { money } from '../lib/format';
 import { HABITS, REASONS, habitById } from '../lib/habits';
@@ -54,14 +55,20 @@ export default function Onboarding() {
   const current = STEPS[step];
   const name = p.habit === 'custom' ? p.customName.trim() || 'it' : habitById(p.habit).label.toLowerCase();
   const next = () => setStep((s) => Math.min(s + 1, STEPS.length - 1));
-  const back = () => setStep((s) => Math.max(0, s - 1));
+  const back = () => {
+    // Cancel a pending auto-advance, or it would bounce the user forward again.
+    if (advanceTimer.current) clearTimeout(advanceTimer.current);
+    setStep((s) => Math.max(0, s - 1));
+  };
 
   /** Select, show the checkmark briefly, then move on: one tap per question. */
   const choose = (apply: () => void) => {
     apply();
     setTouched((x) => ({ ...x, [current]: true }));
     if (advanceTimer.current) clearTimeout(advanceTimer.current);
-    advanceTimer.current = setTimeout(next, 260);
+    const from = step;
+    // Advance only from the step where the choice was made (never skip a question).
+    advanceTimer.current = setTimeout(() => setStep((s) => (s === from ? Math.min(s + 1, STEPS.length - 1) : s)), 260);
   };
 
   useEffect(() => () => {
@@ -83,7 +90,7 @@ export default function Onboarding() {
     case 'welcome':
       content = (
         <View style={{ flex: 1, justifyContent: 'flex-end', paddingBottom: 24 }}>
-          <Txt variant="display" style={{ fontSize: 52, lineHeight: 62 }}>
+          <Txt variant="display" style={{ fontSize: 52, lineHeight: 65 }}>
             Let go,{'\n'}one day{'\n'}at a time.
           </Txt>
           <Txt tone="secondary" style={{ marginTop: 20, maxWidth: 340 }}>
@@ -265,20 +272,30 @@ export default function Onboarding() {
             {goalLabel(p.goalDays)} free from {name}.
           </Txt>
           <Txt tone="secondary" style={{ marginTop: 12 }}>
-            In that time, here’s what comes back to you.
+            Here’s what comes back to you.
           </Txt>
           <View style={{ marginTop: 32 }}>
-            <Metrics
-              items={[
-                { value: money(saved), label: 'saved' },
-                { value: `${hours} hours`, label: 'returned to you' },
-              ]}
+            {/* The numbers count up once, so the payoff registers. */}
+            <CountUp
+              value={1}
+              duration={1100}
+              delay={250}
+              render={(k) => (
+                <Metrics
+                  items={[
+                    { value: money(saved * k), label: 'saved' },
+                    { value: `${Math.round(hours * k)} hours`, label: 'returned to you' },
+                  ]}
+                />
+              )}
             />
           </View>
           <View style={{ marginTop: 28, gap: 18 }}>
-            <Feature text="A live streak, counted to the second" />
-            <Feature text="Urge SOS: breathe through any craving" />
-            <Feature text="Insight into what triggers you, and when" />
+            {['A live streak, counted to the second', 'Urge SOS: breathe through any craving', 'Insight into what triggers you, and when'].map((f, i) => (
+              <FadeIn key={f} delay={500 + i * 120}>
+                <Feature text={f} />
+              </FadeIn>
+            ))}
           </View>
         </>
       );
@@ -309,7 +326,9 @@ export default function Onboarding() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        {content}
+        <FadeIn key={current} style={{ flexGrow: 1 }}>
+          {content}
+        </FadeIn>
       </ScrollView>
       {footer && <View style={{ paddingHorizontal: MARGIN, paddingTop: 8, paddingBottom: insets.bottom + 12 }}>{footer}</View>}
     </KeyboardAvoidingView>
@@ -332,8 +351,11 @@ function Question({ title, note }: { title: string; note?: string }) {
 function Feature({ text }: { text: string }) {
   const t = useTheme();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-      <Icon name="checkmark" size={15} color={t.accent} weight="semibold" />
+    // Top-aligned so the check sits on the first line when the text wraps (24pt line, 15pt glyph).
+    <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 14 }}>
+      <View style={{ height: 24, justifyContent: 'center' }}>
+        <Icon name="checkmark" size={15} color={t.accent} weight="semibold" />
+      </View>
       <Txt style={{ flex: 1 }}>{text}</Txt>
     </View>
   );

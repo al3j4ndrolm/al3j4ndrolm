@@ -1,7 +1,7 @@
 import { InstrumentSerif_400Regular, InstrumentSerif_400Regular_Italic, useFonts } from '@expo-google-fonts/instrument-serif';
 import { SplashScreen, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { AppLock } from '../components/AppLock';
 import { configureNotificationHandler } from '../lib/notifications';
 import { initPurchases, usePro } from '../lib/purchases';
@@ -12,13 +12,13 @@ import { useEngagementNotifications } from '../lib/useEngagementNotifications';
 SplashScreen.preventAutoHideAsync();
 configureNotificationHandler();
 
+// Race-free: reads the live flag and subscribes in one step, so a hydration that finishes
+// between the first render and an effect can never leave the app stuck on the splash screen.
+const subscribeHydration = (cb: () => void) => useStore.persist.onFinishHydration(cb);
+const getHydrated = () => useStore.persist.hasHydrated();
+
 function useHydrated() {
-  const [hydrated, setHydrated] = useState(() => useStore.persist.hasHydrated());
-  useEffect(() => {
-    if (hydrated) return;
-    return useStore.persist.onFinishHydration(() => setHydrated(true));
-  }, [hydrated]);
-  return hydrated;
+  return useSyncExternalStore(subscribeHydration, getHydrated, getHydrated);
 }
 
 export default function RootLayout() {
