@@ -1,0 +1,57 @@
+{
+  "expo": {
+    "name": "Clearstreak",
+    "slug": "clearstreak",
+    "scheme": "clearstreak",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0A0E13",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.bizarrdev.clearstreak",
+      "buildNumber": "1",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "CFBundleDisplayName": "Clearstreak"
+      }
+    },
+    "android": {
+      "package": "com.bizarrdev.clearstreak"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "resizeMode": "contain",
+          "backgroundColor": "#0A0E13"
+        }
+      ],
+      "expo-web-browser",
+      "expo-font",
+      [
+        "expo-notifications",
+        {}
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Clearstreak uses Face ID to keep your progress private."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
