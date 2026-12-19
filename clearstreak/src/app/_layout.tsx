@@ -1,18 +1,19 @@
+import { InstrumentSerif_400Regular, InstrumentSerif_400Regular_Italic, useFonts } from '@expo-google-fonts/instrument-serif';
 import { SplashScreen, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { AppLock } from '../components/AppLock';
-import { habitById } from '../lib/habits';
-import { configureNotificationHandler, syncNotifications } from '../lib/notifications';
+import { configureNotificationHandler } from '../lib/notifications';
 import { initPurchases, usePro } from '../lib/purchases';
 import { useStore } from '../lib/store';
-import { colors } from '../lib/theme';
+import { useTheme } from '../lib/theme';
+import { useEngagementNotifications } from '../lib/useEngagementNotifications';
 
 SplashScreen.preventAutoHideAsync();
 configureNotificationHandler();
 
 function useHydrated() {
-  const [hydrated, setHydrated] = useState(useStore.persist.hasHydrated());
+  const [hydrated, setHydrated] = useState(() => useStore.persist.hasHydrated());
   useEffect(() => {
     if (hydrated) return;
     return useStore.persist.onFinishHydration(() => setHydrated(true));
@@ -21,27 +22,22 @@ function useHydrated() {
 }
 
 export default function RootLayout() {
+  const t = useTheme();
   const hydrated = useHydrated();
+  const [fontsLoaded, fontError] = useFonts({ InstrumentSerif_400Regular, InstrumentSerif_400Regular_Italic });
   const pro = usePro((s) => s.status);
   const onboarded = useStore((s) => s.onboarded);
-  const startAt = useStore((s) => s.startAt);
-  const settings = useStore((s) => s.settings);
-  const profile = useStore((s) => s.profile);
 
   useEffect(() => {
     initPurchases();
   }, []);
 
-  const ready = hydrated && pro !== 'loading';
+  const ready = hydrated && (fontsLoaded || !!fontError) && pro !== 'loading';
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();
   }, [ready]);
 
-  useEffect(() => {
-    if (!hydrated || !onboarded) return;
-    const label = profile.habit === 'custom' && profile.customName ? profile.customName : habitById(profile.habit).label;
-    syncNotifications({ remindersOn: settings.remindersOn, reminderHour: settings.reminderHour, startAt, habitLabel: label }).catch(() => {});
-  }, [hydrated, onboarded, startAt, settings.remindersOn, settings.reminderHour, profile.habit, profile.customName]);
+  useEngagementNotifications(ready);
 
   if (!ready) return null;
 
@@ -49,8 +45,8 @@ export default function RootLayout() {
 
   return (
     <>
-      <StatusBar style="light" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+      <StatusBar style="auto" />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.bg } }}>
         <Stack.Protected guard={!onboarded}>
           <Stack.Screen name="onboarding" />
         </Stack.Protected>
@@ -59,8 +55,15 @@ export default function RootLayout() {
         </Stack.Protected>
         <Stack.Protected guard={onboarded && isPro}>
           <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="sos" options={{ presentation: 'fullScreenModal' }} />
-          <Stack.Screen name="relapse" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.75], sheetGrabberVisible: true }} />
+          <Stack.Screen name="sos" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
+          <Stack.Screen
+            name="relapse"
+            options={{ presentation: 'formSheet', sheetAllowedDetents: [0.8], sheetGrabberVisible: true, sheetCornerRadius: 28 }}
+          />
+          <Stack.Screen
+            name="why-new"
+            options={{ presentation: 'formSheet', sheetAllowedDetents: [0.92], sheetGrabberVisible: true, sheetCornerRadius: 28 }}
+          />
         </Stack.Protected>
       </Stack>
       {onboarded && isPro && <AppLock />}

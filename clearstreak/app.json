@@ -6,8 +6,8 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "dark",
-    "backgroundColor": "#0A0E13",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#F5F3EE",
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.bizarrdev.clearstreak",
@@ -17,6 +17,11 @@
       },
       "infoPlist": {
         "CFBundleDisplayName": "Clearstreak"
+      },
+      "icon": {
+        "light": "./assets/icon.png",
+        "dark": "./assets/icon-dark.png",
+        "tinted": "./assets/icon-tinted.png"
       }
     },
     "android": {
@@ -34,7 +39,11 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 160,
           "resizeMode": "contain",
-          "backgroundColor": "#0A0E13"
+          "backgroundColor": "#F5F3EE",
+          "dark": {
+            "image": "./assets/splash-icon-dark.png",
+            "backgroundColor": "#111110"
+          }
         }
       ],
       "expo-web-browser",
@@ -47,6 +56,14 @@
         "expo-local-authentication",
         {
           "faceIDPermission": "Clearstreak uses Face ID to keep your progress private."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Clearstreak lets you pin photos of what you’re quitting for. They stay on your iPhone.",
+          "cameraPermission": "Clearstreak lets you snap a photo of what you’re quitting for. It stays on your iPhone.",
+          "microphonePermission": false
         }
       ]
     ],

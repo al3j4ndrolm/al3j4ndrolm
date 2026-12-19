@@ -1,15 +1,93 @@
 import * as Haptics from 'expo-haptics';
-import type { ReactNode } from 'react';
-import { Platform, Pressable, StyleSheet, Text, type TextProps, View, type ViewStyle } from 'react-native';
-import Svg, { Circle } from 'react-native-svg';
-import { colors, radius } from '../lib/theme';
+import { SymbolView } from 'expo-symbols';
+import { type ReactNode, useCallback, useRef } from 'react';
+import { Platform, Pressable, Text, type TextProps, type TextStyle, View, type ViewStyle } from 'react-native';
+import { fonts, MARGIN, radius, useTheme } from '../lib/theme';
 
 export const tap = () => {
   if (Platform.OS !== 'web') Haptics.selectionAsync();
 };
 
-export function Txt({ style, variant = 'body', ...rest }: TextProps & { variant?: 'title' | 'h2' | 'body' | 'muted' | 'small' }) {
-  return <Text {...rest} style={[styles[variant], style]} />;
+const PRESS_COOLDOWN_MS = 500;
+
+/**
+ * Guards a handler against double taps: repeat presses are ignored while an async handler
+ * is still running, and for a short cooldown after a sync one (navigation, logging).
+ */
+export function useSinglePress() {
+  const busy = useRef(false);
+  return useCallback(<A extends unknown[]>(fn: (...args: A) => unknown) => {
+    return (...args: A) => {
+      if (busy.current) return;
+      busy.current = true;
+      const release = () => {
+        busy.current = false;
+      };
+      try {
+        const result = fn(...args);
+        if (result instanceof Promise) result.then(release, release);
+        else setTimeout(release, PRESS_COOLDOWN_MS);
+      } catch (e) {
+        release();
+        throw e;
+      }
+    };
+  }, []);
+}
+
+/**
+ * Type scale (HIG sizes). Display styles use the serif; UI text uses SF Pro.
+ * Line heights are always set explicitly so large text never clips or overlaps.
+ * Instrument Serif's glyph box is ~1.2em tall, so serif line heights are ≥ 1.2× the size.
+ */
+const type = {
+  hero: { fontFamily: fonts.serif, fontSize: 112, lineHeight: 134, letterSpacing: -2 },
+  display: { fontFamily: fonts.serif, fontSize: 40, lineHeight: 48, letterSpacing: -0.4 },
+  title: { fontFamily: fonts.serif, fontSize: 32, lineHeight: 40, letterSpacing: -0.2 },
+  number: { fontFamily: fonts.serif, fontSize: 30, lineHeight: 36 },
+  headline: { fontSize: 17, lineHeight: 22, fontWeight: '600' },
+  body: { fontSize: 17, lineHeight: 24 },
+  callout: { fontSize: 15, lineHeight: 20 },
+  footnote: { fontSize: 13, lineHeight: 18 },
+  overline: { fontSize: 12, lineHeight: 16, fontWeight: '600', letterSpacing: 1.2, textTransform: 'uppercase' },
+} satisfies Record<string, TextStyle>;
+
+export type TypeVariant = keyof typeof type;
+
+export function Txt({
+  variant = 'body',
+  tone = 'ink',
+  style,
+  ...rest
+}: TextProps & { variant?: TypeVariant; tone?: 'ink' | 'secondary' | 'tertiary' | 'accent' | 'danger' }) {
+  const t = useTheme();
+  return <Text {...rest} style={[type[variant], { color: t[tone] }, style]} />;
+}
+
+type IconName = 'checkmark' | 'chevron.right' | 'chevron.left' | 'xmark' | 'lock.fill' | 'leaf' | 'wind' | 'chart.line.uptrend.xyaxis' | 'bell' | 'circle';
+const webGlyph: Record<IconName, string> = {
+  checkmark: '✓',
+  'chevron.right': '›',
+  'chevron.left': '‹',
+  xmark: '✕',
+  'lock.fill': '●',
+  leaf: '•',
+  wind: '•',
+  'chart.line.uptrend.xyaxis': '•',
+  bell: '•',
+  circle: '○',
+};
+
+/** SF Symbols on iOS, a typographic glyph elsewhere (preview only). */
+export function Icon({ name, size = 17, color, weight = 'regular' }: { name: IconName; size?: number; color: string; weight?: 'regular' | 'medium' | 'semibold' }) {
+  if (Platform.OS === 'ios') return <SymbolView name={name} size={size} tintColor={color} weight={weight} style={{ width: size, height: size }} />;
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center', overflow: 'visible' }} accessible={false}>
+      <Text aria-hidden style={{ fontSize: size, lineHeight: Math.ceil(size * 1.4), color, textAlign: 'center' }}>
+        {webGlyph[name]}
+      </Text>
+    </View>
+  );
 }
 
 export function Button({
@@ -20,121 +98,154 @@ export function Button({
   style,
 }: {
   title: string;
-  onPress: () => void;
-  kind?: 'primary' | 'secondary' | 'danger' | 'ghost';
+  /** May return a Promise: further presses are ignored until it settles. */
+  onPress: () => void | Promise<unknown>;
+  kind?: 'primary' | 'secondary' | 'plain';
   disabled?: boolean;
   style?: ViewStyle;
 }) {
-  const bg = { primary: colors.accent, secondary: colors.cardHi, danger: colors.danger, ghost: 'transparent' }[kind];
-  const fg = kind === 'primary' ? '#06120C' : kind === 'ghost' ? colors.muted : colors.text;
+  const t = useTheme();
+  const single = useSinglePress();
+  const bg = kind === 'primary' ? t.ink : kind === 'secondary' ? t.track : 'transparent';
+  const fg = kind === 'primary' ? t.onInk : kind === 'secondary' ? t.ink : t.secondary;
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ disabled }}
       disabled={disabled}
-      onPress={() => {
+      onPress={single(() => {
         tap();
-        onPress();
-      }}
+        return onPress();
+      })}
       style={({ pressed }) => [
-        styles.button,
-        { backgroundColor: bg, opacity: disabled ? 0.4 : pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] },
+        {
+          height: kind === 'plain' ? 44 : 56,
+          borderRadius: radius.pill,
+          alignItems: 'center',
+          justifyContent: 'center',
+          paddingHorizontal: 24,
+          backgroundColor: bg,
+          opacity: disabled ? 0.3 : pressed ? 0.7 : 1,
+        },
         style,
       ]}
     >
-      <Text style={[styles.buttonText, { color: fg }]}>{title}</Text>
+      <Text style={{ fontSize: 17, lineHeight: 22, fontWeight: kind === 'plain' ? '500' : '600', color: fg }}>{title}</Text>
     </Pressable>
   );
 }
 
-export function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-      onPress={() => {
-        tap();
-        onPress();
-      }}
-      style={[styles.chip, selected && { backgroundColor: colors.accentDim, borderColor: colors.accent }]}
-    >
-      <Text style={[styles.chipText, selected && { color: colors.text }]}>{label}</Text>
-    </Pressable>
-  );
-}
-
-export function Card({ children, style }: { children: ReactNode; style?: ViewStyle }) {
-  return <View style={[styles.card, style]}>{children}</View>;
-}
-
-export function Stat({ value, label }: { value: string; label: string }) {
-  return (
-    <Card style={{ flex: 1, alignItems: 'center', paddingVertical: 14 }}>
-      <Txt style={{ fontSize: 20, fontWeight: '700' }}>{value}</Txt>
-      <Txt variant="small" style={{ marginTop: 2 }}>
+/** Full-width list row with a hairline divider and optional trailing accessory. */
+export function Row({
+  label,
+  onPress,
+  selected,
+  trailing,
+  detail,
+  first,
+  inset = 0,
+  danger,
+}: {
+  label: string;
+  onPress?: () => void | Promise<unknown>;
+  selected?: boolean;
+  trailing?: ReactNode;
+  detail?: string;
+  first?: boolean;
+  inset?: number;
+  danger?: boolean;
+}) {
+  const t = useTheme();
+  const single = useSinglePress();
+  const content = (
+    <View style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', paddingVertical: 14, gap: 12 }}>
+      <Txt style={{ flex: 1, fontWeight: selected ? '600' : '400' }} tone={danger ? 'danger' : 'ink'}>
         {label}
       </Txt>
-    </Card>
+      {detail !== undefined && <Txt tone="secondary">{detail}</Txt>}
+      {selected !== undefined && <View style={{ width: 20, alignItems: 'center' }}>{selected && <Icon name="checkmark" color={t.accent} weight="semibold" />}</View>}
+      {trailing}
+    </View>
   );
-}
-
-export function ProgressRing({ size, stroke, progress, children }: { size: number; stroke: number; progress: number; children?: ReactNode }) {
-  const r = (size - stroke) / 2;
-  const c = 2 * Math.PI * r;
-  const p = Math.min(1, Math.max(0, progress));
   return (
-    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-      <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.border} strokeWidth={stroke} fill="none" />
-        <Circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          stroke={colors.accent}
-          strokeWidth={stroke}
-          fill="none"
-          strokeLinecap="round"
-          strokeDasharray={`${c} ${c}`}
-          strokeDashoffset={c * (1 - p)}
-          transform={`rotate(-90 ${size / 2} ${size / 2})`}
-        />
-      </Svg>
-      {children}
+    <View style={{ borderTopWidth: first ? 0 : 1, borderTopColor: t.hairline, marginLeft: inset }}>
+      {onPress ? (
+        <Pressable
+          accessibilityRole={selected !== undefined ? 'checkbox' : 'button'}
+          accessibilityState={selected !== undefined ? { checked: selected } : undefined}
+          onPress={single(() => {
+            tap();
+            return onPress();
+          })}
+          style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1, marginLeft: -inset, paddingLeft: inset })}
+        >
+          {content}
+        </Pressable>
+      ) : (
+        content
+      )}
     </View>
   );
 }
 
-export function Bar({ label, value, max }: { label: string; value: number; max: number }) {
+/** iOS inset-grouped section. */
+export function Group({ title, children, footer }: { title?: string; children: ReactNode; footer?: string }) {
+  const t = useTheme();
   return (
-    <View style={{ marginBottom: 10 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
-        <Txt variant="small" style={{ color: colors.text }}>
-          {label}
+    <View style={{ marginTop: 32 }}>
+      {title && (
+        <Txt variant="overline" tone="secondary" style={{ marginBottom: 8 }}>
+          {title}
         </Txt>
-        <Txt variant="small">{value}</Txt>
-      </View>
-      <View style={{ height: 8, borderRadius: 4, backgroundColor: colors.border, overflow: 'hidden' }}>
-        <View style={{ height: 8, width: `${max ? (value / max) * 100 : 0}%`, backgroundColor: colors.accent, borderRadius: 4 }} />
-      </View>
+      )}
+      <View style={{ backgroundColor: t.surface, borderRadius: radius.md, borderCurve: 'continuous', paddingHorizontal: 16 }}>{children}</View>
+      {footer && (
+        <Txt variant="footnote" tone="secondary" style={{ marginTop: 8 }}>
+          {footer}
+        </Txt>
+      )}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  title: { color: colors.text, fontSize: 30, fontWeight: '800', letterSpacing: -0.5 },
-  h2: { color: colors.text, fontSize: 19, fontWeight: '700' },
-  body: { color: colors.text, fontSize: 16 },
-  muted: { color: colors.muted, fontSize: 16, lineHeight: 22 },
-  small: { color: colors.muted, fontSize: 13 },
-  button: { height: 56, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
-  buttonText: { fontSize: 17, fontWeight: '700' },
-  chip: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.card,
-  },
-  chipText: { color: colors.muted, fontSize: 15, fontWeight: '600' },
-  card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: 16, borderWidth: 1, borderColor: colors.border },
-});
+export function Hairline({ style }: { style?: ViewStyle }) {
+  const t = useTheme();
+  return <View style={[{ height: 1, backgroundColor: t.hairline }, style]} />;
+}
+
+export function ProgressLine({ value, height = 3 }: { value: number; height?: number }) {
+  const t = useTheme();
+  const v = Math.min(1, Math.max(0, value));
+  return (
+    <View style={{ height, borderRadius: height, backgroundColor: t.track, overflow: 'hidden' }}>
+      <View style={{ width: `${v * 100}%`, height, borderRadius: height, backgroundColor: t.accent }} />
+    </View>
+  );
+}
+
+/**
+ * Row of 2–3 number + caption pairs between hairlines: equal-width, centered columns
+ * divided by short vertical hairlines, so spacing reads as deliberate whatever the values.
+ */
+export function Metrics({ items }: { items: { value: string; label: string }[] }) {
+  const t = useTheme();
+  return (
+    <View style={{ borderTopWidth: 1, borderBottomWidth: 1, borderColor: t.hairline, flexDirection: 'row', paddingVertical: 20 }}>
+      {items.map((m, i) => (
+        <View
+          key={m.label}
+          style={{ flex: 1, alignItems: 'center', borderLeftWidth: i === 0 ? 0 : 1, borderLeftColor: t.hairline, paddingHorizontal: 8 }}
+        >
+          <Txt variant="number" numberOfLines={1} adjustsFontSizeToFit>
+            {m.value}
+          </Txt>
+          <Txt variant="footnote" tone="secondary" style={{ marginTop: 2 }} numberOfLines={1}>
+            {m.label}
+          </Txt>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+export const screenPadding = { paddingHorizontal: MARGIN };

@@ -34,6 +34,9 @@ export type Relapse = {
 export type Settings = {
   remindersOn: boolean;
   reminderHour: number;
+  /** Heads-up shortly before the user's own high-risk hour (needs a few logged urges). */
+  riskNudges: boolean;
+  milestoneAlerts: boolean;
   lockEnabled: boolean;
 };
 
@@ -46,12 +49,14 @@ type State = {
   relapses: Relapse[];
   settings: Settings;
   reviewPromptedAt: number | null;
+  exitOfferSeen: boolean;
 
   completeOnboarding: (profile: Profile, alreadyCleanDays: number) => void;
   logUrge: (u: Omit<Urge, 'id' | 'at'>) => void;
   logRelapse: (r: { trigger: string | null; note: string }) => void;
   updateSettings: (s: Partial<Settings>) => void;
   markReviewPrompted: () => void;
+  markExitOfferSeen: () => void;
   resetAll: () => void;
 };
 
@@ -74,8 +79,9 @@ const initial = {
   bestStreakMs: 0,
   urges: [] as Urge[],
   relapses: [] as Relapse[],
-  settings: { remindersOn: false, reminderHour: 21, lockEnabled: false } as Settings,
+  settings: { remindersOn: false, reminderHour: 21, riskNudges: true, milestoneAlerts: true, lockEnabled: false } as Settings,
   reviewPromptedAt: null as number | null,
+  exitOfferSeen: false,
 };
 
 export const useStore = create<State>()(
@@ -102,13 +108,21 @@ export const useStore = create<State>()(
 
       markReviewPrompted: () => set({ reviewPromptedAt: Date.now() }),
 
-      resetAll: () => set({ ...initial, startAt: Date.now() }),
+      markExitOfferSeen: () => set({ exitOfferSeen: true }),
+
+      // Keeps exitOfferSeen: erasing data must not re-arm the one-time offer.
+      resetAll: () => set({ ...initial, startAt: Date.now(), exitOfferSeen: get().exitOfferSeen }),
     }),
     {
       name: 'clearstreak-v1',
       version: 1,
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ completeOnboarding, logUrge, logRelapse, updateSettings, markReviewPrompted, resetAll, ...data }) =>
+      // Deep-merge settings so keys added in later versions get their defaults for existing users.
+      merge: (persisted, current) => {
+        const p = (persisted ?? {}) as Partial<State>;
+        return { ...current, ...p, settings: { ...current.settings, ...p.settings } };
+      },
+      partialize: ({ completeOnboarding, logUrge, logRelapse, updateSettings, markReviewPrompted, markExitOfferSeen, resetAll, ...data }) =>
         data,
     },
   ),

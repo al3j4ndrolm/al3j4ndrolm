@@ -1,19 +1,24 @@
 import { NativeTabs } from 'expo-router/native-tabs';
-import { colors } from '../../lib/theme';
+import { useTheme } from '../../lib/theme';
 
 export default function TabsLayout() {
+  const t = useTheme();
   return (
-    <NativeTabs tintColor={colors.accent}>
+    <NativeTabs tintColor={t.ink}>
       <NativeTabs.Trigger name="index">
-        <NativeTabs.Trigger.Icon sf={{ default: 'flame', selected: 'flame.fill' }} />
+        <NativeTabs.Trigger.Icon sf={{ default: 'leaf', selected: 'leaf.fill' }} />
         <NativeTabs.Trigger.Label>Today</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="insights">
-        <NativeTabs.Trigger.Icon sf="chart.bar.fill" />
-        <NativeTabs.Trigger.Label>Insights</NativeTabs.Trigger.Label>
+      <NativeTabs.Trigger name="why">
+        <NativeTabs.Trigger.Icon sf={{ default: 'heart', selected: 'heart.fill' }} />
+        <NativeTabs.Trigger.Label>Why</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="progress">
+        <NativeTabs.Trigger.Icon sf="chart.line.uptrend.xyaxis" />
+        <NativeTabs.Trigger.Label>Progress</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="settings">
-        <NativeTabs.Trigger.Icon sf="gearshape.fill" />
+        <NativeTabs.Trigger.Icon sf={{ default: 'gearshape', selected: 'gearshape.fill' }} />
         <NativeTabs.Trigger.Label>Settings</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
     </NativeTabs>

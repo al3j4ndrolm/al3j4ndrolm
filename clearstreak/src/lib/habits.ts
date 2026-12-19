@@ -12,20 +12,19 @@ export type HabitId =
 export type Habit = {
   id: HabitId;
   label: string;
-  emoji: string;
   triggers: string[];
 };
 
 export const HABITS: Habit[] = [
-  { id: 'scrolling', label: 'Doomscrolling', emoji: '📱', triggers: ['Boredom', 'In bed', 'Procrastinating', 'Stress', 'Tired'] },
-  { id: 'vaping', label: 'Vaping', emoji: '💨', triggers: ['Stress', 'After meals', 'Social', 'Coffee', 'Driving'] },
-  { id: 'smoking', label: 'Smoking', emoji: '🚬', triggers: ['Stress', 'After meals', 'Social', 'Coffee', 'Alcohol'] },
-  { id: 'alcohol', label: 'Drinking', emoji: '🍷', triggers: ['Social', 'Stress', 'After work', 'Weekend', 'Loneliness'] },
-  { id: 'porn', label: 'Porn', emoji: '🔞', triggers: ['Boredom', 'In bed', 'Loneliness', 'Stress', 'Alone'] },
-  { id: 'sugar', label: 'Sugar', emoji: '🍩', triggers: ['Cravings', 'Stress', 'After meals', 'Tired', 'Boredom'] },
-  { id: 'gambling', label: 'Gambling', emoji: '🎰', triggers: ['Payday', 'Boredom', 'Stress', 'Sports', 'Ads'] },
-  { id: 'weed', label: 'Weed', emoji: '🌿', triggers: ['Evening', 'Stress', 'Social', 'Boredom', 'Sleep'] },
-  { id: 'custom', label: 'Something else', emoji: '✨', triggers: ['Stress', 'Boredom', 'Loneliness', 'Tired', 'Social'] },
+  { id: 'scrolling', label: 'Doomscrolling', triggers: ['Boredom', 'In bed', 'Procrastinating', 'Stress', 'Tired'] },
+  { id: 'vaping', label: 'Vaping', triggers: ['Stress', 'After meals', 'Social', 'Coffee', 'Driving'] },
+  { id: 'smoking', label: 'Smoking', triggers: ['Stress', 'After meals', 'Social', 'Coffee', 'Alcohol'] },
+  { id: 'alcohol', label: 'Drinking', triggers: ['Social', 'Stress', 'After work', 'Weekend', 'Loneliness'] },
+  { id: 'porn', label: 'Porn', triggers: ['Boredom', 'In bed', 'Loneliness', 'Stress', 'Alone'] },
+  { id: 'sugar', label: 'Sugar', triggers: ['Cravings', 'Stress', 'After meals', 'Tired', 'Boredom'] },
+  { id: 'gambling', label: 'Gambling', triggers: ['Payday', 'Boredom', 'Stress', 'Sports', 'Ads'] },
+  { id: 'weed', label: 'Weed', triggers: ['Evening', 'Stress', 'Social', 'Boredom', 'Sleep'] },
+  { id: 'custom', label: 'Something else', triggers: ['Stress', 'Boredom', 'Loneliness', 'Tired', 'Social'] },
 ];
 
 export const habitById = (id: HabitId) => HABITS.find((h) => h.id === id) ?? HABITS[HABITS.length - 1];
@@ -40,7 +39,7 @@ export const REASONS = [
   'Focus & energy',
   'My family',
   'Mental clarity',
-  'Prove I can',
+  'Proving I can',
 ];
 
 export const DAY = 86_400_000;

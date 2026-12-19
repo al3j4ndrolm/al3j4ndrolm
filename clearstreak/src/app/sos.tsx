@@ -1,22 +1,25 @@
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Animated, Easing, Platform, View } from 'react-native';
+import { Animated, Easing, Image, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, Chip, Txt } from '../components/ui';
+import { Button, Hairline, Row, Txt } from '../components/ui';
 import { habitById } from '../lib/habits';
 import { useStore } from '../lib/store';
-import { colors } from '../lib/theme';
+import { fonts, MARGIN, radius, useTheme } from '../lib/theme';
+import { photoUri, useWall, type WallEntry } from '../lib/wall';
 
-// Slow exhale breathing (4s in, 4s hold, 6s out) — a common, well-known calming pattern.
+// Slow-exhale breathing: 4s in, 4s hold, 6s out.
 const PHASES = [
   { label: 'Breathe in', ms: 4000, to: 1 },
   { label: 'Hold', ms: 4000, to: 1 },
-  { label: 'Breathe out', ms: 6000, to: 0.55 },
+  { label: 'Breathe out', ms: 6000, to: 0.6 },
 ] as const;
 const TOTAL_SECONDS = 56; // 4 cycles
+const LEVELS = ['Mild', 'Moderate', 'Strong'];
 
 export default function Sos() {
+  const t = useTheme();
   const insets = useSafeAreaInsets();
   const profile = useStore((s) => s.profile);
   const logUrge = useStore((s) => s.logUrge);
@@ -25,9 +28,14 @@ export default function Sos() {
   const [stage, setStage] = useState<'breathe' | 'log'>('breathe');
   const [phase, setPhase] = useState(0);
   const [left, setLeft] = useState(TOTAL_SECONDS);
-  const [intensity, setIntensity] = useState(3);
+  const [level, setLevel] = useState<number | null>(null);
   const [trigger, setTrigger] = useState<string | null>(null);
-  const [scale] = useState(() => new Animated.Value(0.55));
+  const [scale] = useState(() => new Animated.Value(0.6));
+  // One thing from the "Why" wall, picked once per SOS session.
+  const [remember] = useState<WallEntry | null>(() => {
+    const all = useWall.getState().entries;
+    return all.length ? all[Math.floor(Math.random() * all.length)] : null;
+  });
 
   useEffect(() => {
     if (stage !== 'breathe') return;
@@ -36,8 +44,8 @@ export default function Sos() {
     const run = () => {
       const p = PHASES[i % PHASES.length];
       setPhase(i % PHASES.length);
-      if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      Animated.timing(scale, { toValue: p.to, duration: p.ms, easing: Easing.inOut(Easing.ease), useNativeDriver: Platform.OS !== 'web' }).start();
+      if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft);
+      Animated.timing(scale, { toValue: p.to, duration: p.ms, easing: Easing.inOut(Easing.sin), useNativeDriver: Platform.OS !== 'web' }).start();
       timer = setTimeout(() => {
         i += 1;
         run();
@@ -57,70 +65,106 @@ export default function Sos() {
   }, [stage, scale]);
 
   const save = (resisted: boolean) => {
-    logUrge({ intensity, trigger, resisted });
+    logUrge({ intensity: level === null ? 3 : level * 2 + 1, trigger, resisted });
     if (resisted) router.back();
     else router.replace('/relapse');
   };
 
-  return (
-    <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 12, paddingHorizontal: 22 }}>
-      {stage === 'breathe' ? (
-        <>
-          <Txt variant="title" style={{ textAlign: 'center' }}>
-            This urge will pass
-          </Txt>
-          <Txt variant="muted" style={{ textAlign: 'center', marginTop: 8 }}>
-            Most cravings peak and fade within minutes. Breathe with the circle.
-          </Txt>
-          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-            <Animated.View
-              style={{
-                width: 260,
-                height: 260,
-                borderRadius: 130,
-                backgroundColor: colors.accentDim,
-                borderWidth: 2,
-                borderColor: colors.accent,
-                transform: [{ scale }],
-              }}
-            />
-            <View style={{ position: 'absolute', alignItems: 'center' }}>
-              <Txt variant="h2" style={{ fontSize: 26 }}>
-                {PHASES[phase].label}
-              </Txt>
-              <Txt variant="muted" style={{ marginTop: 4, fontVariant: ['tabular-nums'] }}>
-                {left}s
-              </Txt>
-            </View>
-          </View>
-          {profile.reasons[0] && (
-            <Txt variant="muted" style={{ textAlign: 'center', marginBottom: 16 }}>
-              You’re doing this for: <Txt style={{ fontWeight: '700' }}>{profile.reasons.join(', ')}</Txt>
+  if (stage === 'breathe') {
+    return (
+      <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top, paddingBottom: insets.bottom + 12, paddingHorizontal: MARGIN }}>
+        <View style={{ height: 44, alignItems: 'flex-end', justifyContent: 'center' }}>
+          <Pressable
+            onPress={() => router.back()}
+            hitSlop={8}
+            accessibilityRole="button"
+            style={{ minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'flex-end' }}
+          >
+            <Txt variant="headline" tone="secondary">
+              Close
             </Txt>
-          )}
-          <Button title="I'm OK now" kind="secondary" onPress={() => setStage('log')} />
-        </>
-      ) : (
-        <>
-          <Txt variant="title">How strong was it?</Txt>
-          <View style={{ flexDirection: 'row', gap: 8, marginTop: 16 }}>
-            {[1, 2, 3, 4, 5].map((n) => (
-              <Chip key={n} label={String(n)} selected={intensity === n} onPress={() => setIntensity(n)} />
-            ))}
+          </Pressable>
+        </View>
+        <Txt variant="display" style={{ marginTop: 8 }}>
+          This will pass.
+        </Txt>
+        <Txt tone="secondary" style={{ marginTop: 10 }}>
+          Cravings rise and fall like a wave. Breathe with the circle.
+        </Txt>
+
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+          <Animated.View style={{ width: 240, height: 240, borderRadius: 120, backgroundColor: t.accentSoft, transform: [{ scale }] }} />
+          <View style={{ position: 'absolute', alignItems: 'center' }}>
+            <Txt variant="title" style={{ fontFamily: fonts.serifItalic }}>
+              {PHASES[phase].label}
+            </Txt>
+            <Txt variant="footnote" tone="secondary" style={{ marginTop: 4, fontVariant: ['tabular-nums'] }}>
+              {left}s
+            </Txt>
           </View>
-          <Txt variant="h2" style={{ marginTop: 28 }}>
-            What triggered it?
-          </Txt>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
-            {habit.triggers.map((t) => (
-              <Chip key={t} label={t} selected={trigger === t} onPress={() => setTrigger(trigger === t ? null : t)} />
-            ))}
-          </View>
-          <View style={{ flex: 1 }} />
-          <Button title="💪  I resisted it" onPress={() => save(true)} />
-          <Button title="I gave in" kind="ghost" onPress={() => save(false)} style={{ marginTop: 4 }} />
-        </>
+        </View>
+
+        {remember && <RememberThis entry={remember} />}
+        <Button title="I’m okay now" kind="secondary" onPress={() => setStage('log')} />
+      </View>
+    );
+  }
+
+  return (
+    <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top }}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: MARGIN, paddingTop: 52, paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
+        <Txt variant="display">Well done for pausing.</Txt>
+        <Txt tone="secondary" style={{ marginTop: 10 }}>
+          A quick note helps you see your patterns.
+        </Txt>
+
+        <Txt variant="overline" tone="secondary" style={{ marginTop: 32, marginBottom: 4 }}>
+          How strong was it
+        </Txt>
+        {LEVELS.map((l, i) => (
+          <Row key={l} first={i === 0} label={l} selected={level === i} onPress={() => setLevel(i)} />
+        ))}
+        <Hairline />
+
+        <Txt variant="overline" tone="secondary" style={{ marginTop: 28, marginBottom: 4 }}>
+          What set it off
+        </Txt>
+        {habit.triggers.map((tr, i) => (
+          <Row key={tr} first={i === 0} label={tr} selected={trigger === tr} onPress={() => setTrigger(trigger === tr ? null : tr)} />
+        ))}
+        <Hairline />
+      </ScrollView>
+      <View style={{ paddingHorizontal: MARGIN, paddingTop: 8, paddingBottom: insets.bottom + 12 }}>
+        <Button title="I resisted it" onPress={() => save(true)} />
+        <Button title="I gave in" kind="plain" onPress={() => save(false)} style={{ marginTop: 6 }} />
+      </View>
+    </View>
+  );
+}
+
+/** A photo or note from the user's "Why" wall, shown while they breathe. */
+function RememberThis({ entry }: { entry: WallEntry }) {
+  const t = useTheme();
+  const text = entry.kind === 'note' ? entry.text : entry.caption;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 20 }}>
+      {entry.kind === 'photo' && (
+        <Image
+          source={{ uri: photoUri(entry) }}
+          style={{ width: 64, height: 64, borderRadius: radius.sm, borderCurve: 'continuous', backgroundColor: t.track }}
+          resizeMode="cover"
+        />
       )}
+      <View style={{ flex: 1 }}>
+        <Txt variant="overline" tone="secondary">
+          Remember this
+        </Txt>
+        {!!text && (
+          <Txt style={{ fontFamily: fonts.serifItalic, fontSize: 20, lineHeight: 25, marginTop: 4 }} numberOfLines={2}>
+            {text}
+          </Txt>
+        )}
+      </View>
     </View>
   );
 }

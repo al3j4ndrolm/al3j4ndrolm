@@ -2,13 +2,14 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, Chip, Txt } from '../components/ui';
+import { Button, Hairline, Row, Txt } from '../components/ui';
 import { shortDuration } from '../lib/format';
 import { habitById } from '../lib/habits';
 import { useStore } from '../lib/store';
-import { colors, radius } from '../lib/theme';
+import { MARGIN, radius, useTheme } from '../lib/theme';
 
 export default function RelapseSheet() {
+  const t = useTheme();
   const insets = useSafeAreaInsets();
   const profile = useStore((s) => s.profile);
   const startAt = useStore((s) => s.startAt);
@@ -20,51 +21,55 @@ export default function RelapseSheet() {
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: colors.bg }}
-      contentContainerStyle={{ padding: 22, paddingBottom: insets.bottom + 22 }}
+      style={{ flex: 1, backgroundColor: t.bg }}
+      contentContainerStyle={{ paddingHorizontal: MARGIN, paddingTop: 36, paddingBottom: insets.bottom + 24 }}
       keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
     >
-      <Txt variant="title">A slip isn’t the end</Txt>
-      <Txt variant="muted" style={{ marginTop: 8 }}>
-        Your {shortDuration(streak)} still counts. It’s saved in your history, and what you learn now makes the next streak longer.
+      <Txt variant="display">A slip isn’t the end.</Txt>
+      <Txt tone="secondary" style={{ marginTop: 10 }}>
+        Your {shortDuration(streak)} still counts. It stays in your history, and what you notice now makes the next streak longer.
       </Txt>
-      <Txt variant="h2" style={{ marginTop: 24 }}>
-        What happened?
+
+      <Txt variant="overline" tone="secondary" style={{ marginTop: 32, marginBottom: 4 }}>
+        What happened
       </Txt>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
-        {habitById(profile.habit).triggers.map((t) => (
-          <Chip key={t} label={t} selected={trigger === t} onPress={() => setTrigger(trigger === t ? null : t)} />
-        ))}
-      </View>
+      {habitById(profile.habit).triggers.map((tr, i) => (
+        <Row key={tr} first={i === 0} label={tr} selected={trigger === tr} onPress={() => setTrigger(trigger === tr ? null : tr)} />
+      ))}
+      <Hairline />
+
       <TextInput
         value={note}
         onChangeText={setNote}
-        placeholder="Optional note to your future self"
-        placeholderTextColor={colors.muted}
+        placeholder="A note to your future self (optional)"
+        placeholderTextColor={t.tertiary}
         multiline
         maxLength={280}
         style={{
-          marginTop: 16,
-          minHeight: 90,
-          borderRadius: radius.md,
-          backgroundColor: colors.card,
-          borderWidth: 1,
-          borderColor: colors.border,
-          color: colors.text,
-          padding: 14,
-          fontSize: 16,
+          marginTop: 20,
+          minHeight: 96,
+          borderRadius: radius.sm,
+          borderCurve: 'continuous',
+          backgroundColor: t.surface,
+          color: t.ink,
+          padding: 16,
+          fontSize: 17,
+          lineHeight: 22,
           textAlignVertical: 'top',
         }}
       />
-      <Button
-        title="Restart my streak"
-        onPress={() => {
-          logRelapse({ trigger, note: note.trim() });
-          router.back();
-        }}
-        style={{ marginTop: 20 }}
-      />
-      <Button title="Cancel" kind="ghost" onPress={() => router.back()} />
+
+      <View style={{ marginTop: 28 }}>
+        <Button
+          title="Begin again"
+          onPress={() => {
+            logRelapse({ trigger, note: note.trim() });
+            router.back();
+          }}
+        />
+        <Button title="Cancel" kind="plain" onPress={() => router.back()} style={{ marginTop: 6 }} />
+      </View>
     </ScrollView>
   );
 }

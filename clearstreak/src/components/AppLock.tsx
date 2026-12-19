@@ -2,11 +2,12 @@ import * as LocalAuthentication from 'expo-local-authentication';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Platform, StyleSheet, View } from 'react-native';
 import { useStore } from '../lib/store';
-import { colors } from '../lib/theme';
-import { Button, Txt } from './ui';
+import { useTheme } from '../lib/theme';
+import { Button, Icon, Txt } from './ui';
 
 /** Face ID privacy lock: covers the app on launch and whenever it returns from background. */
 export function AppLock() {
+  const t = useTheme();
   const enabled = useStore((s) => s.settings.lockEnabled) && Platform.OS !== 'web';
   const [locked, setLocked] = useState(enabled);
   const busy = useRef(false);
@@ -35,16 +36,10 @@ export function AppLock() {
 
   if (!enabled || !locked) return null;
   return (
-    <View style={[StyleSheet.absoluteFill, styles.wrap]}>
-      <Txt style={{ fontSize: 44 }}>🔒</Txt>
-      <Txt variant="h2" style={{ marginTop: 12 }}>
-        Clearstreak is locked
-      </Txt>
-      <Button title="Unlock" onPress={unlock} style={{ marginTop: 24, width: 200 }} />
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: t.bg, alignItems: 'center', justifyContent: 'center', gap: 16 }]}>
+      <Icon name="lock.fill" size={28} color={t.secondary} />
+      <Txt variant="title">Locked</Txt>
+      <Button title="Unlock" onPress={unlock} style={{ marginTop: 8, width: 180 }} />
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  wrap: { backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
-});

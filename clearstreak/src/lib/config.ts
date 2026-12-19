@@ -9,3 +9,6 @@ export const PRIVACY_URL = 'https://al3j4ndrolm.github.io/clearstreak/privacy.ht
 export const TERMS_URL = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
 export const SUPPORT_EMAIL = 'lopezalejandro5b@gmail.com';
 export const MANAGE_SUBSCRIPTIONS_URL = 'https://apps.apple.com/account/subscriptions';
+
+// RevenueCat offering shown once when a user backs out of the purchase sheet (optional).
+export const EXIT_OFFERING_ID = 'exit_offer';
