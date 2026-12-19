@@ -29,6 +29,15 @@ URGE SOS
 • 60 seconds of guided breathing to ride it out
 • Log the trigger and intensity so you learn your patterns
 
+YOUR WHY WALL
+• Pin photos and notes that remind you why you started
+• They show up when a craving hits, right when you need them
+
+DAILY CHECK-INS
+• A gentle check-in at the time you choose
+• A heads-up before your hardest hour of the day
+• Milestone celebrations and a weekly summary
+
 INSIGHTS
 • Your top triggers, ranked
 • Your high-risk time of day
@@ -71,5 +80,7 @@ Answer the questionnaire honestly. The app references alcohol, tobacco, drugs, g
 Clearstreak is a habit-quitting tracker. All user data is stored locally; there is no account or login.
 Flow: onboarding questions → personalized plan → subscription paywall (RevenueCat/StoreKit) → app.
 The paywall offers annual (1-week free trial) and weekly subscriptions and includes Restore Purchases, Terms and Privacy links.
-Please use a sandbox account to subscribe. After subscribing, try the red "I'm having an urge" button (guided breathing + urge log), the Insights tab, and Settings (Face ID lock, reminders, restore, erase data).
+If the paywall is dismissed once, a one-time discounted annual offer is shown (separate product, clearstreak_pro_annual_offer).
+Please use a sandbox account to subscribe. After subscribing, try "I feel an urge" on the Today tab (guided breathing + urge log), the Why tab (add a note, or a photo from the library/camera; photos are copied into the app's own storage and never uploaded), the Progress tab, and Settings (reminders, sounds, Face ID lock, restore, erase data).
+Notifications are local only (daily check-in, milestone, trial-ending reminder); nothing is sent to a server.
 ```

@@ -42,9 +42,9 @@ Install from TestFlight, go through onboarding, then buy annual. TestFlight uses
 
 ## 6. Submit, ~20 min
 1. Paste the copy from `store/metadata.md`: name, subtitle, keywords, description, review notes.
-2. Upload the 6.9" screenshots from `store/screenshots/` (1320×2868). Apple scales them down for smaller iPhones.
+2. Upload the five 6.9" screenshots from `store/screenshots/` (1320×2868, in file order). Apple scales them down for smaller iPhones.
 3. Fill in App Privacy and the age rating (see `store/metadata.md`).
-4. On the version page, under **In-App Purchases and Subscriptions**, add both subscriptions. **Your first subscriptions must be submitted with an app version.**
+4. On the version page, under **In-App Purchases and Subscriptions**, add all three subscriptions (including the exit offer). **Your first subscriptions must be submitted with an app version.**
 5. Select the build → **Add for Review** → **Submit**.
 
 ## Local development

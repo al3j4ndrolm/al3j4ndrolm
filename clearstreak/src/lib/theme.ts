@@ -12,8 +12,8 @@ const light = {
   tertiary: '#A9A49B',
   hairline: 'rgba(28,28,26,0.10)',
   track: 'rgba(28,28,26,0.08)',
-  accent: '#55775F',
-  accentSoft: 'rgba(85,119,95,0.14)',
+  accent: '#4A6A53',
+  accentSoft: 'rgba(74,106,83,0.12)',
   onInk: '#F5F3EE',
   danger: '#B4493F',
 };

@@ -143,7 +143,7 @@ export default function Paywall() {
           ))}
         </View>
 
-        <Txt variant="footnote" tone="tertiary" style={{ marginTop: 20 }}>
+        <Txt variant="footnote" tone="secondary" style={{ marginTop: 20 }}>
           {trial
             ? `Free for ${trial} days, then ${plan.priceString} per ${plan.unit}. `
             : `${plan.priceString} per ${plan.unit}. `}
