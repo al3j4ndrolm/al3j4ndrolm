@@ -8,7 +8,7 @@ from penplot import PlotError, cli
 from penplot.config import Config, place_page
 from penplot.gcode import plot_gcode, setup_gcode
 from penplot.svg import load_svg
-from penplot.text import STYLES, layout_text
+from penplot.text import HANDWRITING, STYLES, layout_text
 
 
 def run_printer(gcode, start=(0.0, 0.0, 10.0)):
@@ -122,7 +122,7 @@ def test_bad_settings_file_is_refused(tmp_path, content):
         Config.load(file)
 
 
-@pytest.mark.parametrize("style", STYLES)
+@pytest.mark.parametrize("style", [*STYLES, *HANDWRITING])
 @pytest.mark.parametrize("align", ["left", "center", "right"])
 def test_text_stays_in_its_area(style, align):
     text = "ÀÑÇ The quick brown fox jumps over the lazy dog, ¿qué? ñandú über garçon. " * 12
@@ -148,15 +148,23 @@ def test_accents_add_strokes_and_replace_the_dot():
     assert count("¿") == count("?")
 
 
-def test_letters_the_font_lacks_are_reported():
+@pytest.mark.parametrize("style", ["print", "hand"])
+def test_letters_the_font_lacks_are_reported(style):
     with pytest.raises(PlotError, match="can't write '猫'"):
-        layout_text("猫", 100, 100)
+        layout_text("猫", 100, 100, style=style)
 
 
 def test_long_words_and_blank_lines():
     assert layout_text("a" * 300, 50, 100)
     top, bottom = (max(s.imag.max() for s in layout_text(t, 90, 100)[0]) for t in ("a\nb", "a\n\nb"))
     assert bottom == pytest.approx(top + 10)
+
+
+def test_repeated_letters_differ_in_handwriting():
+    letters = layout_text("oo", 90, 90, style="hand", natural=0.6)[0]
+    half = len(letters) // 2
+    first, second = (np.concatenate(part) for part in (letters[:half], letters[half:]))
+    assert not np.allclose(first - first[0], second - second[0], atol=0.01)
 
 
 def test_natural_varies_but_repeats():
@@ -222,3 +230,28 @@ def test_example_pages_can_be_plotted(tmp_path, monkeypatch, name):
     getattr(notes, name)().save(file)
     monkeypatch.setattr("sys.argv", ["penplot", "svg", str(file), "--scale", "1", "-o", str(tmp_path / "out.gcode")])
     assert cli.main() == 0
+
+
+@pytest.mark.parametrize("name", ["hoist", "screw"])
+def test_notebook_pages_can_be_plotted(tmp_path, monkeypatch, name):
+    monkeypatch.syspath_prepend(str(Path(__file__).parent.parent / "examples"))
+    import leonardo
+
+    file = tmp_path / f"{name}.svg"
+    leonardo.save(leonardo.PAGES[name](), file)
+    monkeypatch.setattr("sys.argv", ["penplot", "svg", str(file), "--scale", "1", "-o", str(tmp_path / "out.gcode")])
+    assert cli.main() == 0
+
+
+def test_gears_mesh_without_overlapping(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).parent.parent / "examples"))
+    from shapely.geometry import Polygon
+    from sketch import gear_outline
+
+    def gear(teeth, radius, x, turn):
+        angle, r = gear_outline(teeth, radius)[:-1].T
+        return Polygon(np.column_stack([x + r * np.cos(angle + turn), r * np.sin(angle + turn)]))
+
+    for f in np.linspace(0, 1, 21):  # through one whole tooth
+        wheel = gear(40, 32, 0, -np.pi / 40 + f * 2 * np.pi / 40)
+        assert wheel.intersection(gear(10, 8, 40, np.pi - f * 2 * np.pi / 10)).area < 1e-9

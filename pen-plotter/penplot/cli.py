@@ -12,7 +12,7 @@ from . import PlotError
 from .config import PAPERS, Config, Page, place_page
 from .gcode import plot_gcode, plot_seconds, setup_gcode
 from .svg import load_svg, write_preview
-from .text import STYLES, layout_text
+from .text import HANDWRITING, STYLES, layout_text
 
 
 def calibration_strokes(page: Page) -> list[np.ndarray]:
@@ -50,7 +50,7 @@ def _parser() -> argparse.ArgumentParser:
     text = commands.add_parser("text", parents=[drawing], help="write text")
     text.add_argument("text", nargs="?", help="what to write, or - to read it from stdin")
     text.add_argument("-f", "--file", type=Path, help="write a text file instead")
-    text.add_argument("-s", "--style", default="print", help=f"{', '.join(STYLES)} (default: print)")
+    text.add_argument("-s", "--style", default="print", help=f"{', '.join([*STYLES, *HANDWRITING])} (default: print)")
     text.add_argument("--size", type=float, default=5.0, help="height of a capital in mm (default: 5)")
     text.add_argument("--line-height", type=float, help="mm between lines (default: twice the size)")
     text.add_argument("--align", choices=["left", "center", "right"], default="left")
