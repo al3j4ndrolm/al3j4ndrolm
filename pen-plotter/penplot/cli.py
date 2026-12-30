@@ -10,9 +10,10 @@ import numpy as np
 
 from . import PlotError
 from .config import PAPERS, Config, Page, place_page
-from .gcode import plot_gcode, plot_seconds, setup_gcode
+from .gcode import plot_gcode, setup_gcode
 from .svg import load_svg, write_preview
 from .text import HANDWRITING, STYLES, layout_text
+from .timing import plot_seconds
 
 
 def calibration_strokes(page: Page) -> list[np.ndarray]:
@@ -115,7 +116,7 @@ def _run(args: argparse.Namespace) -> None:
         if args.command == "svg" and preview.resolve() == args.file.resolve():
             preview = path.with_name(f"{path.stem}-preview.svg")
         write_preview(preview, strokes, page)
-        print(f"{path}: about {plot_seconds(config, strokes) / 60:.1f} min, preview in {preview}")
+        print(f"{path}: about {plot_seconds(gcode) / 60:.1f} min, preview in {preview}")
     if page.turned:
         print("The paper lies sideways, with the top of the page to the left.")
 

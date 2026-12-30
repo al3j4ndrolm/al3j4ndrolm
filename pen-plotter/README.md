@@ -115,9 +115,15 @@ python examples/gearbox.py
 penplot svg examples/gearbox.svg --scale 1 -c neptune4pro.toml -o gearbox.gcode
 ```
 
-Use a 0.2-0.3 mm fineliner, as the hatching fills in with a thicker pen. A page has 2500-4000
-strokes and takes 45-80 minutes. On flat paper, `pen_press = 0.5` and `pen_lift = 1.0` in the
-settings file roughly halve that; check with a small drawing that the pen still clears the paper.
+Use a 0.2-0.3 mm fineliner, as the hatching fills in with a thicker pen. A page takes 20-30 minutes.
+
+## Speed
+
+Lifting the pen takes far longer than drawing, because a stock Neptune 4 limits how hard Z can
+accelerate. So lines that nearly touch are joined, and hatching is drawn as a zigzag. For flat,
+well taped paper there is also `neptune4pro-fast.toml`, with smaller lifts and faster moves. It takes
+a little over half the time. Try a small drawing first: raise `pen_lift` if the pen leaves
+lines between strokes, and lower `draw_speed` if the ink skips.
 
 ## Licenses
 

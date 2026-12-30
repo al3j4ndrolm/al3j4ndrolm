@@ -28,8 +28,9 @@ def load_svg(path: Path, width: float, height: float, *, scale: float | None = N
     if document.is_empty():
         raise PlotError(f"{path} has no lines. Convert any text or image in it to paths first")
 
-    # The usual plotter clean-up: join touching lines, then shorten pen-up travel.
-    document = execute("linemerge -t 0.1mm linesort linesimplify -t 0.03mm", document)
+    # The usual plotter clean-up: join lines that are less than a pen's width apart, as each
+    # lift takes about half a second, then shorten pen-up travel.
+    document = execute("linemerge -t 0.25mm linesort linesimplify -t 0.03mm", document)
     lines = [np.asarray(line) / _PX_PER_MM for layer in document.layers.values() for line in layer]
 
     points = np.concatenate(lines)

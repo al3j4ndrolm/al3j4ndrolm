@@ -37,7 +37,7 @@ class Config:
 
     draw_speed: float = 40.0
     travel_speed: float = 120.0
-    z_speed: float = 8.0
+    z_speed: float = 20.0  # the most a stock Neptune 4 allows
     acceleration: float = 1500.0
 
     paper: str = "half-letter"

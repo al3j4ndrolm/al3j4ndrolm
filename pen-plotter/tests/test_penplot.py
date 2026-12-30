@@ -9,6 +9,7 @@ from penplot.config import Config, place_page
 from penplot.gcode import plot_gcode, setup_gcode
 from penplot.svg import load_svg
 from penplot.text import HANDWRITING, STYLES, layout_text
+from penplot.timing import plot_seconds
 
 
 def run_printer(gcode, start=(0.0, 0.0, 10.0)):
@@ -289,3 +290,21 @@ def test_drafting_is_all_capitals():
         return np.concatenate(layout_text(text, 100, 100, style="drafting")[0])
 
     assert np.array_equal(points("Ship"), points("SHIP"))
+
+
+def test_times_follow_the_laws_of_motion():
+    def seconds(*moves):
+        return plot_seconds("\n".join(["M204 S1000", "G0 X0 Y0 Z10 F600", *moves]))
+
+    assert seconds("G1 X100 F3000") == pytest.approx(100 / 50 + 50 / 1000)
+    assert seconds("G1 X50 F3000", "G1 X100") == pytest.approx(100 / 50 + 50 / 1000)  # no stop on a straight line
+    assert seconds("G1 X50 F3000", "G1 Y50") > seconds("G1 X100 F3000")
+    assert seconds("G1 Z12 F6000") == pytest.approx(2 * (2 / 100) ** 0.5)  # Z accelerates at 100 mm/s2 at most
+
+
+def test_fast_settings_are_faster():
+    folder = Path(__file__).parent.parent
+    strokes = [np.array([20 + 20j + k, 25 + 25j + k]) for k in range(20)]
+    usual, fast = (Config.load(folder / f"{name}.toml") for name in ("neptune4pro", "neptune4pro-fast"))
+    times = [plot_seconds(plot_gcode(c, place_page(c), strokes)) for c in (usual, fast)]
+    assert times[1] < 0.7 * times[0]

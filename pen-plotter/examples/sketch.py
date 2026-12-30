@@ -294,12 +294,37 @@ class Drawing:
 
     def hatch(self, inside, bounds: tuple[float, float, float, float], gap: float = 0.8, angle: float = 48) -> None:
         """Hatch wherever `inside(x, y)` is true."""
+        first = len(self.strokes)
         x0, y0, x1, y1 = bounds
         d = np.exp(1j * math.radians(angle))
         middle, reach = complex(x0 + x1, y0 + y1) / 2, abs(complex(x1 - x0, y1 - y0)) / 2
         for k in np.arange(-reach, reach, gap):
             p = middle + 1j * d * (k + self.rng.uniform(-0.12, 0.12) * gap) + d * np.arange(-reach, reach, 0.15)
             self._runs(p, np.array([inside(q.real, q.imag) for q in p]), 0.5, None)
+        self._zigzag(first, gap)
+
+    def _zigzag(self, first: int, gap: float) -> None:
+        """Join the hatching drawn since stroke number `first`, where one line ends beside the next.
+
+        Lifting the pen takes longer than drawing, so this makes a drawing much faster.
+        """
+        loose = self.strokes[first:]
+        del self.strokes[first:]
+        ends = np.array([(s[0], s[-1]) for s in loose]).reshape(-1, 2)
+        free = np.ones(len(loose), bool)
+        for i in range(len(loose)):
+            if not free[i]:
+                continue
+            free[i] = False
+            chain = [loose[i]]
+            while free.any():
+                away = np.where(free[:, None], np.abs(ends - chain[-1][-1]), np.inf)
+                k, end = np.unravel_index(np.argmin(away), away.shape)
+                if away[k, end] > 1.6 * gap:
+                    break
+                free[k] = False
+                chain.append(loose[k][::-1] if end else loose[k])
+            self.strokes.append(np.concatenate(chain))
 
     def _runs(self, points: Stroke, on: np.ndarray, shortest: float, longest: float | None, shake: float = 0.09) -> None:
         """Draw the parts of a line where `on` is true, lifting the pen now and then."""
@@ -447,13 +472,15 @@ class Drawing:
         middle, reach = complex(x0 + x1, y0 + y1) / 2, abs(complex(x1 - x0, y1 - y0)) / 2
         for threshold, gap, angle, offset in layers:
             gap *= detail * 0.75
+            first = len(self.strokes)
             d = np.exp(1j * math.radians(angle))
             for k in np.arange(-reach + offset * gap, reach, gap):
                 turn = np.exp(1j * self.rng.uniform(-0.025, 0.025))
                 line = middle + 1j * d * (k + self.rng.uniform(-0.18, 0.18) * gap) + d * turn * np.arange(-reach, reach, 0.14)
                 on = look(line, tone, 1.0) < threshold + self.rng.uniform(-0.04, 0.04)
                 same = np.concatenate([[True], np.diff(look(line, owner, -1)) == 0])  # lift the pen between parts
-                self._runs(line, _close_gaps(on, 3) & same, 0.6, 11, shake=0.09)
+                self._runs(line, _close_gaps(on, 3) & same, 0.6, None, shake=0.09)
+            self._zigzag(first, gap)
 
     @staticmethod
     def _lit(points: np.ndarray, triangles: np.ndarray, world: np.ndarray, toward: np.ndarray) -> np.ndarray:

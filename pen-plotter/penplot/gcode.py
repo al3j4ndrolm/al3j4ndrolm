@@ -83,11 +83,3 @@ def plot_gcode(config: Config, page: Page, strokes: Iterable[np.ndarray], *, dry
         "M117 Done. Pen out before homing",
         "",
     ])
-
-
-def plot_seconds(config: Config, strokes: list[np.ndarray]) -> float:
-    """Rough drawing time, ignoring acceleration."""
-    drawn = sum(float(np.abs(np.diff(s)).sum()) for s in strokes)
-    travel = sum(abs(complex(b[0]) - complex(a[-1])) for a, b in zip(strokes, strokes[1:]))
-    lifts = 2 * len(strokes) * (config.pen_lift + config.pen_press) / config.z_speed
-    return drawn / config.draw_speed + travel / config.travel_speed + lifts

@@ -1,0 +1,15 @@
+# Faster settings for an Elegoo Neptune 4 Pro, for flat, well taped paper.
+# Copy your pen offsets here from neptune4pro.toml, and try a small drawing first.
+
+pen_offset_x = 0.0
+pen_offset_y = -51.0
+
+z_set = 10.0
+pen_press = 0.5   # lifts take most of the time, so keep them small
+pen_lift = 1.0    # more if the pen leaves lines between strokes
+
+draw_speed = 80.0      # less if the ink skips
+travel_speed = 250.0
+acceleration = 3000.0  # less if lines come out wavy
+
+paper = "half-letter"
