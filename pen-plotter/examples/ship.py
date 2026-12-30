@@ -172,7 +172,7 @@ def rudder(yard: Yard, x: float, low: float, high: float, turn: float = 0.0) -> 
     spin = np.array([[math.cos(turn), math.sin(turn)], [-math.sin(turn), math.cos(turn)]])
     outline = outline @ spin + np.array([x, 0])
     walls = np.stack([np.column_stack([outline, np.full(len(outline), z)]) for z in np.linspace(low, high, 6)])
-    yard.sheet(walls, shade=0.95)
+    yard.sheet(walls, shade=1.3)
     top = np.stack([walls[-1], np.broadcast_to(walls[-1].mean(0), walls[-1].shape)])
     yard.sheet(top, np.broadcast_to(vec(0, 0, 1), top.shape))
     yard.edge(walls[0])

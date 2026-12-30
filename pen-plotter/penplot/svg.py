@@ -6,10 +6,10 @@ from pathlib import Path
 
 import numpy as np
 import vpype
-from vpype_cli import execute
 
 from . import PlotError
 from .config import Page
+from .route import route
 
 _PX_PER_MM = 96 / 25.4
 
@@ -28,11 +28,7 @@ def load_svg(path: Path, width: float, height: float, *, scale: float | None = N
     if document.is_empty():
         raise PlotError(f"{path} has no lines. Convert any text or image in it to paths first")
 
-    # The usual plotter clean-up: join lines that are less than a pen's width apart, as each
-    # lift takes about half a second, then shorten pen-up travel.
-    document = execute("linemerge -t 0.25mm linesort linesimplify -t 0.03mm", document)
     lines = [np.asarray(line) / _PX_PER_MM for layer in document.layers.values() for line in layer]
-
     points = np.concatenate(lines)
     x0, x1 = points.real.min(), points.real.max()
     y0, y1 = points.imag.min(), points.imag.max()
@@ -48,7 +44,7 @@ def load_svg(path: Path, width: float, height: float, *, scale: float | None = N
         raise PlotError("the drawing is bigger than the paper inside its margins")
     scale = min(scale, fit)  # a drawing that just fills the area can be over by a rounding error
     middle = complex((x0 + x1) / 2, (y0 + y1) / 2)
-    return [(line - middle) * scale + complex(width / 2, height / 2) for line in lines]
+    return route([(line - middle) * scale + complex(width / 2, height / 2) for line in lines])
 
 
 def write_preview(path: Path, strokes: list[np.ndarray], page: Page) -> None:

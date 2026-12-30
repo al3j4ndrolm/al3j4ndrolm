@@ -66,10 +66,12 @@ penplot svg drawing.svg -c neptune4pro.toml
 
 Each drawing also gets an `.svg` preview. Check it, then upload the G-code in Fluidd.
 
-1. **Take the pen out**, then run `setup.gcode`. It homes and stops with the nozzle at 10 mm.
-2. Lay the paper down, drop the pen in until its tip touches the paper, and tighten the knob.
-3. Run `plot.gcode`. For more pages, change the paper and run the next file.
-4. **Take the pen out before anything homes the printer.** Take the mount off before you
+1. Lay the paper sideways on the bed, its top to the left, centred, 17 mm from the front of the print
+   area. Tape its corners flat.
+2. **Take the pen out**, then run `setup.gcode`. It homes and stops with the nozzle at 10 mm.
+3. Drop the pen in until its tip touches the paper, and tighten the knob.
+4. Run `plot.gcode`. For more pages, change the paper and run the next file.
+5. **Take the pen out before anything homes the printer.** Take the mount off before you
    heat it to print again.
 
 **First time:** without a pen, run a file made with `--dry-run`, with your hand near the
@@ -107,7 +109,7 @@ penplot svg examples/calculus.svg --scale 1 -c neptune4pro.toml -o calculus.gcod
 
 `examples/gearbox.py` draws a real CAD model, a hand-cranked planetary gearbox, taken apart and
 explained. `examples/ship.py` shows how a cargo ship works. `examples/empire.py` explains the engineering of
-the Empire State Building. `examples/leonardo.py` draws two pages in the manner of Leonardo da Vinci: a geared
+the Empire State Building. `examples/printing.py` shows how to print these pages. `examples/leonardo.py` draws two pages in the manner of Leonardo da Vinci: a geared
 hoist and a flying screw. `examples/sketch.py` does the drawing: it takes a 3D model, hides what is
 behind, works out light and shadow, and turns them into ink outlines and hatching.
 
@@ -116,7 +118,7 @@ python examples/gearbox.py
 penplot svg examples/gearbox.svg --scale 1 -c neptune4pro.toml -o gearbox.gcode
 ```
 
-Use a 0.2-0.3 mm fineliner, as the hatching fills in with a thicker pen. A page takes 16-25 minutes.
+Use a 0.2-0.3 mm fineliner, as the hatching fills in with a thicker pen. A page takes 13-18 minutes.
 
 ## Speed
 

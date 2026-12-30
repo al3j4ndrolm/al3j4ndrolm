@@ -11,6 +11,7 @@ import numpy as np
 from . import PlotError
 from .config import PAPERS, Config, Page, place_page
 from .gcode import plot_gcode, setup_gcode
+from .route import route
 from .svg import load_svg, write_preview
 from .text import HANDWRITING, STYLES, layout_text
 from .timing import plot_seconds
@@ -93,10 +94,10 @@ def _run(args: argparse.Namespace) -> None:
         if args.command == "text":
             if not 0 <= args.natural <= 1:
                 raise PlotError("--natural must be from 0 to 1")
-            pages = layout_text(
+            pages = [route(strokes) for strokes in layout_text(
                 _text(args), *inner, size=args.size, line_height=args.line_height,
                 style=args.style, align=args.align, natural=args.natural, seed=args.seed,
-            )
+            )]
         else:
             pages = [load_svg(args.file, *inner, scale=args.scale)]
         offset = complex(config.margin, config.margin)

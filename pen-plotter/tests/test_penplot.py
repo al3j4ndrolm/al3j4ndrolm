@@ -3,10 +3,12 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import shapely
 
 from penplot import PlotError, cli
 from penplot.config import Config, place_page
 from penplot.gcode import plot_gcode, setup_gcode
+from penplot.route import route
 from penplot.svg import load_svg
 from penplot.text import HANDWRITING, STYLES, layout_text
 from penplot.timing import plot_seconds
@@ -233,18 +235,20 @@ def test_example_pages_can_be_plotted(tmp_path, monkeypatch, name):
     assert cli.main() == 0
 
 
-@pytest.mark.parametrize("name", ["hoist", "screw", "gearbox", "ship", "empire"])
+@pytest.mark.parametrize("name", ["hoist", "screw", "gearbox", "ship", "empire", "printing"])
 def test_notebook_pages_can_be_plotted(tmp_path, monkeypatch, name):
     monkeypatch.syspath_prepend(str(Path(__file__).parent.parent / "examples"))
     import empire
     import gearbox
     import leonardo
     import notebook
+    import printing
     import ship
 
     file = tmp_path / f"{name}.svg"
-    notebook.save({**leonardo.PAGES, "gearbox": gearbox.gearbox, "ship": ship.cargo_ship, "empire": empire.empire_state}[name](), file,
-                  spot=notebook.SPOT if name in ("ship", "empire") else 15)
+    notebook.save({**leonardo.PAGES, "gearbox": gearbox.gearbox, "ship": ship.cargo_ship, "empire": empire.empire_state,
+                   "printing": printing.printing}[name](), file,
+                  spot=notebook.SPOT if name in ("ship", "empire", "printing") else 15)
     monkeypatch.setattr("sys.argv", ["penplot", "svg", str(file), "--scale", "1", "-o", str(tmp_path / "out.gcode")])
     assert cli.main() == 0
 
@@ -336,6 +340,7 @@ def test_titles_are_bolder_than_notes(monkeypatch):
     monkeypatch.syspath_prepend(str(Path(__file__).parent.parent / "examples"))
     import empire
     import notebook
+    import printing
     import ship
     from sketch import Drawing
 
@@ -348,7 +353,7 @@ def test_titles_are_bolder_than_notes(monkeypatch):
         assert ink_of(heading, **look) > 1.8 * ink_of(2.5)
 
     # These pages start with their title and subtitle, and each letter is gone over again.
-    for draw in (empire.empire_state, ship.cargo_ship):
+    for draw in (empire.empire_state, ship.cargo_ship, printing.printing):
         said = []
         monkeypatch.setattr(Drawing, "model", lambda *a, **k: None)
         page = draw()
@@ -382,3 +387,24 @@ def test_fast_settings_are_faster():
     usual, fast = (Config.load(folder / f"{name}.toml") for name in ("neptune4pro", "neptune4pro-fast"))
     times = [plot_seconds(plot_gcode(c, place_page(c), strokes)) for c in (usual, fast)]
     assert times[1] < 0.7 * times[0]
+
+
+def test_routing_keeps_the_ink_and_saves_lifts():
+    def ink(lines):
+        return shapely.union_all([shapely.LineString(np.stack([s.real, s.imag], 1)) for s in lines])
+
+    circle = 50 + 50j + 20 * np.exp(1j * np.linspace(0, 2 * np.pi, 90))
+    ladder = [np.array([10 + 10j, 10 + 40j]), *(np.array([10.1, 25]) + 1j * y for y in np.arange(12, 38, 1.5))]
+    pages = {
+        "loop on a line": ([circle, np.array([20 + 50j, 80 + 50j])], 1),
+        "hatching on an outline": (ladder, 10),
+        "drafting": (layout_text("Hello, world. " * 20, 100, 100, style="drafting")[0], None),
+        "serif": (layout_text("Hello, world. " * 20, 100, 100, style="serif")[0], None),
+    }
+    for name, (lines, strokes) in pages.items():
+        routed = route(lines)
+        assert ink(lines).hausdorff_distance(ink(routed)) < 0.13, name  # half of the widest gap it may close
+        assert len(routed) <= (strokes or len(lines)), name
+        assert sum(np.abs(np.diff(s)).sum() for s in routed) < 1.2 * sum(np.abs(np.diff(s)).sum() for s in lines) + 1, name
+    assert route([]) == []
+    assert [s[0] for s in route([np.array([3 + 3j, 3 + 3j])])] == [3 + 3j]  # a dot stays
