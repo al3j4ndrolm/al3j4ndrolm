@@ -232,13 +232,15 @@ def test_example_pages_can_be_plotted(tmp_path, monkeypatch, name):
     assert cli.main() == 0
 
 
-@pytest.mark.parametrize("name", ["hoist", "screw"])
+@pytest.mark.parametrize("name", ["hoist", "screw", "gearbox"])
 def test_notebook_pages_can_be_plotted(tmp_path, monkeypatch, name):
     monkeypatch.syspath_prepend(str(Path(__file__).parent.parent / "examples"))
+    import gearbox
     import leonardo
+    import notebook
 
     file = tmp_path / f"{name}.svg"
-    leonardo.save(leonardo.PAGES[name](), file)
+    notebook.save({**leonardo.PAGES, "gearbox": gearbox.gearbox}[name](), file)
     monkeypatch.setattr("sys.argv", ["penplot", "svg", str(file), "--scale", "1", "-o", str(tmp_path / "out.gcode")])
     assert cli.main() == 0
 
@@ -255,3 +257,17 @@ def test_gears_mesh_without_overlapping(monkeypatch):
     for f in np.linspace(0, 1, 21):  # through one whole tooth
         wheel = gear(40, 32, 0, -np.pi / 40 + f * 2 * np.pi / 40)
         assert wheel.intersection(gear(10, 8, 40, np.pi - f * 2 * np.pi / 10)).area < 1e-9
+
+
+def test_planetary_gears_fit_together(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).parent.parent / "examples"))
+    from gearbox import gear_loops
+    from shapely.geometry import Polygon
+
+    gears = {name: [Polygon(loop) for loop in loops] for name, loops in gear_loops().items()}
+    (hole,), (sun,) = gears["ring"], gears["sun"]
+    for planet in gears["planets"]:
+        assert planet.is_valid
+        assert planet.intersection(sun).area < 1e-6
+        assert planet.difference(hole).area < 1e-6
+        assert planet.distance(sun) < 0.3 and planet.distance(hole.exterior) < 0.3

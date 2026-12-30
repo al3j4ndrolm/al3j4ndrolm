@@ -43,6 +43,7 @@ class Patch:
     shade: float = 1.0  # below 1 for darker materials
     contour: str = ""  # "rows" or "columns": hatch along these grid lines
     contour_gap: float = 0.8  # mm between them on the page
+    part: int = 0  # parts don't throw shadows on each other, for exploded views
 
 
 @dataclass
@@ -355,7 +356,13 @@ class Drawing:
         normal = unit(normal)
         normal = np.where((normal * to_eye).sum(-1, keepdims=True) < 0, -normal, normal)
         facing = np.clip(normal @ toward, 0, 1)
-        lit = self._lit(points, triangles[ids != floor], world + normal * 0.03, toward)
+        part = np.array([p.part for p in patches])
+        lit = np.ones(shape)
+        for k in np.unique(part):  # the ground belongs to part 0
+            mine = seen & (part[owner] == k)
+            casts = triangles[(ids != floor) & (part[ids] == k)]
+            if mine.any() and len(casts):
+                lit[mine] = self._lit(points, casts, (world + normal * 0.03)[mine], toward)
         distance = np.where(seen, 1 / np.maximum(depth, 1e-9), np.nan)
         corner = self._corners(distance, seen, resolution)
         shade = np.array([p.shade for p in patches])[owner]
@@ -367,7 +374,8 @@ class Drawing:
         # The ground only shows shadow, fading out towards the edges of the picture.
         edge = np.minimum(np.minimum(px, shape[1] - px), np.minimum(py, shape[0] - py)) / resolution
         fade = np.clip((edge - 2 + 2 * soft / max(soft.std(), 1e-9)) / 14, 0, 1)
-        tone = np.where(on_floor, 1 - (0.62 * (1 - lit) + 0.2 * corner) * fade, tone)
+        near_floor = 0.2 * corner if not part.any() else 0  # parts of an exploded view float above it
+        tone = np.where(on_floor, 1 - (0.62 * (1 - lit) + near_floor) * fade, tone)
         tone = gaussian_filter(tone, 0.5)
 
         def look(line: Stroke, image: np.ndarray, outside: float) -> np.ndarray:
@@ -466,7 +474,8 @@ class Drawing:
             for dy in (-1, 0, 1):
                 jx, jy = np.rint(ix + dx).astype(int), np.rint(iy + dy).astype(int)
                 good = (jx >= 0) & (jy >= 0) & (jx < size) & (jy < size)
-                total += np.where(good, blocker[np.clip(jy, 0, size - 1), np.clip(jx, 0, size - 1)], 0) <= mine + 0.02
+                near = np.where(good, blocker[np.clip(jy, 0, size - 1), np.clip(jx, 0, size - 1)], 0)
+                total += (near == 0) | (near <= mine + 0.02)
         return total / 9
 
     @staticmethod

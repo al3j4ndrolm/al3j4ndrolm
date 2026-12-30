@@ -9,24 +9,16 @@ from __future__ import annotations
 import cmath
 import math
 import sys
+from functools import partial
 from pathlib import Path
 
 import numpy as np
 
-from penplot.text import layout_text
+import notebook
+from notebook import polar, save, spot
 from sketch import Drawing, Model, View, bearing, gear_outline, vec
 
-WIDTH, HEIGHT, MARGIN = 139.7, 215.9, 12.0  # half-letter, in mm
-
-
-def note(page: Drawing, x: float, y: float, width: float, text: str, size: float = 2.5, style: str = "hand",
-         align: str = "left", seed: int = 1, mirror: bool = False) -> None:
-    """Handwriting with its first line at about y."""
-    strokes = layout_text(text, width, 200, size=size, line_height=size * 1.75, style=style, align=align,
-                          natural=0.6, seed=seed)[0]
-    for s in strokes:
-        s = complex(width, 0) - np.conj(s) if mirror else s
-        page.strokes.append(s + complex(x, y - 1.7 * size))
+note, label = partial(notebook.note, style="hand"), partial(notebook.label, style="hand")
 
 
 def hoist_model() -> Model:
@@ -109,22 +101,6 @@ def hoist_model() -> Model:
             m.tube(np.linspace(c + vec(sx * 0.3, sy * 0.45, 0.42), c + vec(sx * 0.3, sy * 0.45, -0.42), 30), 0.03, twist=0.12)
         m.tube(np.linspace(c + vec(sx * 0.3, -0.45, 0.43), c + vec(sx * 0.3, 0.45, 0.43), 30), 0.03, twist=0.12)
     return m
-
-
-def label(page: Drawing, text: str, at: complex, to: complex) -> None:
-    """A letter with a thin line to what it names."""
-    side = 1 if to.real > at.real else -1
-    page.segment(at + complex(side * 1.8, 0), to, overshoot=0, shake=0.06)
-    note(page, at.real - 1.2, at.imag + 1.2, 8, text, size=3.2, seed=ord(text[0]))
-
-
-def spot(view: View, *point: float) -> complex:
-    x, y, _ = view.project(vec(*point))
-    return complex(x, y)
-
-
-def polar(center: complex, radius: float, angle: float) -> complex:
-    return center + radius * cmath.exp(-1j * angle)
 
 
 def mesh_figure(page: Drawing, contact: complex) -> None:
@@ -347,19 +323,6 @@ def screw() -> Drawing:
 
     note(page, 102, 157, 26, "But the air pushes back: as the sail turns one way, the floor and the men on it turn the other. So it needs a second screw, turning against the first.", 2.2, seed=35)
     return page
-
-
-def save(page: Drawing, path: Path) -> None:
-    points = np.concatenate(page.strokes)
-    out = (points.real < MARGIN) | (points.real > WIDTH - MARGIN) | (points.imag < MARGIN) | (points.imag > HEIGHT - MARGIN)
-    if out.any():
-        raise ValueError(f"{path.name} goes into the margin near {points[out][0]:.1f}")
-    lines = "\n".join('<polyline points="' + " ".join(f"{p.real:.2f},{p.imag:.2f}" for p in s) + '"/>' for s in page.strokes)
-    path.write_text(
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}mm" height="{HEIGHT}mm" viewBox="0 0 {WIDTH} {HEIGHT}" '
-        f'fill="none" stroke="#4a2f1b" stroke-width="0.25" stroke-linecap="round" stroke-linejoin="round">\n{lines}\n</svg>\n',
-        encoding="utf-8",
-    )
 
 
 PAGES = {"hoist": hoist, "screw": screw}

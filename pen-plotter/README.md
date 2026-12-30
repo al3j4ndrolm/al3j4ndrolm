@@ -87,8 +87,8 @@ files, and keep the overhang clear of the moving bed.
 ## Options
 
 `penplot text --help` lists them all. Styles: `print`, `bold`, `cursive`, `cursive-bold`,
-`serif`, `italic`, and three kinds of real handwriting: `hand` (a Renaissance italic), `quill`
-and `casual`. `--natural 0.6` makes each letter come out a little different. Only latin letters and accents are supported. In an SVG, convert text to
+`serif`, `italic`, and four kinds of real handwriting: `architect` (clean and easy to read),
+`hand` (a Renaissance italic), `quill` and `casual`. `--natural 0.6` makes each letter come out a little different. Only latin letters and accents are supported. In an SVG, convert text to
 paths first; fills are drawn as outlines.
 
 ## Math and diagrams
@@ -103,17 +103,18 @@ penplot svg examples/calculus.svg --scale 1 -c neptune4pro.toml -o calculus.gcod
 
 ## Notebook drawings
 
-`examples/leonardo.py` draws two pages in the manner of Leonardo da Vinci: a geared hoist and
-a flying screw. `examples/sketch.py` does the drawing: it takes a 3D model, hides what is
+`examples/gearbox.py` draws a real CAD model, a hand-cranked planetary gearbox, taken apart and
+explained. `examples/leonardo.py` draws two pages in the manner of Leonardo da Vinci: a geared
+hoist and a flying screw. `examples/sketch.py` does the drawing: it takes a 3D model, hides what is
 behind, works out light and shadow, and turns them into ink outlines and hatching.
 
 ```bash
-python examples/leonardo.py
-penplot svg examples/hoist.svg --scale 1 -c neptune4pro.toml -o hoist.gcode
+python examples/gearbox.py
+penplot svg examples/gearbox.svg --scale 1 -c neptune4pro.toml -o gearbox.gcode
 ```
 
-Use a 0.2-0.3 mm fineliner, as the hatching fills in with a thicker pen. A page has about 4000
-strokes and takes over an hour. On flat paper, `pen_press = 0.5` and `pen_lift = 1.0` in the
+Use a 0.2-0.3 mm fineliner, as the hatching fills in with a thicker pen. A page has 2500-4000
+strokes and takes 50-80 minutes. On flat paper, `pen_press = 0.5` and `pen_lift = 1.0` in the
 settings file roughly halve that; check with a small drawing that the pen still clears the paper.
 
 ## Licenses

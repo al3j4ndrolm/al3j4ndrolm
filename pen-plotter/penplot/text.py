@@ -36,6 +36,7 @@ STYLES = {
 
 # Handwriting: the font file, and the height of its capitals in its own units.
 HANDWRITING = {
+    "architect": ("EMSTech.svg", 677),
     "hand": ("EMSFelix.svg", 665),
     "quill": ("EMSSociety.svg", 820),
     "casual": ("EMSCasualHand.svg", 780),
