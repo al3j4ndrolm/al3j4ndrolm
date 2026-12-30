@@ -1,4 +1,4 @@
-The four fonts here are single-stroke versions for pen plotters, by Sheldon B. Michaels and
+The five fonts here are single-stroke versions for pen plotters, by Sheldon B. Michaels and
 Windell H. Oskay (Evil Mad Scientist), from https://gitlab.com/oskay/svg-fonts. Each file names
 the font it is based on. They are unchanged, and only this folder is under this license.
 
@@ -6,6 +6,9 @@ EMSFelix.svg
   Copyright (c) 2011 Fontstage (info@fontstage.com), with Reserved Font Names, 'Felipa'
 EMSSociety.svg
   Copyright (c) 2011 Alejandro Paul (sudtipos@sudtipos.com), with Reserved Font Name "Mrs Saint Delafield"
+EMSReadability.svg
+  Copyright 2010-2020 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'. All Rights
+  Reserved. Source is a trademark of Adobe in the United States and/or other countries.
 EMSTech.svg
   Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com)
 EMSCasualHand.svg

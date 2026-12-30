@@ -18,7 +18,7 @@ import notebook
 from notebook import polar, save, spot
 from sketch import Drawing, Model, View, bearing, gear_outline, vec
 
-note, label = partial(notebook.note, style="hand"), partial(notebook.label, style="hand")
+note, label = partial(notebook.note, style="hand"), partial(notebook.label, style="hand", size=3.2)
 
 
 def hoist_model() -> Model:

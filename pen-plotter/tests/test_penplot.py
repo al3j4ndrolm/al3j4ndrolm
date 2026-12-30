@@ -232,15 +232,16 @@ def test_example_pages_can_be_plotted(tmp_path, monkeypatch, name):
     assert cli.main() == 0
 
 
-@pytest.mark.parametrize("name", ["hoist", "screw", "gearbox"])
+@pytest.mark.parametrize("name", ["hoist", "screw", "gearbox", "ship"])
 def test_notebook_pages_can_be_plotted(tmp_path, monkeypatch, name):
     monkeypatch.syspath_prepend(str(Path(__file__).parent.parent / "examples"))
     import gearbox
     import leonardo
     import notebook
+    import ship
 
     file = tmp_path / f"{name}.svg"
-    notebook.save({**leonardo.PAGES, "gearbox": gearbox.gearbox}[name](), file)
+    notebook.save({**leonardo.PAGES, "gearbox": gearbox.gearbox, "ship": ship.cargo_ship}[name](), file)
     monkeypatch.setattr("sys.argv", ["penplot", "svg", str(file), "--scale", "1", "-o", str(tmp_path / "out.gcode")])
     assert cli.main() == 0
 
@@ -271,3 +272,20 @@ def test_planetary_gears_fit_together(monkeypatch):
         assert planet.intersection(sun).area < 1e-6
         assert planet.difference(hole).area < 1e-6
         assert planet.distance(sun) < 0.3 and planet.distance(hole.exterior) < 0.3
+
+
+def test_ship_numbers_match_its_hull(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).parent.parent / "examples"))
+    import ship
+
+    volume = ship.displaced_volume()
+    fullness = volume / (ship.LENGTH * ship.BEAM * ship.DRAUGHT)
+    assert 0.55 < fullness < 0.75  # as real container ships
+    assert ship.tonnes() == pytest.approx(volume * ship.SEA_WATER, rel=0.01)
+
+
+def test_drafting_is_all_capitals():
+    def points(text):
+        return np.concatenate(layout_text(text, 100, 100, style="drafting")[0])
+
+    assert np.array_equal(points("Ship"), points("SHIP"))

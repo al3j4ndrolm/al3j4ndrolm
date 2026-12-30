@@ -36,6 +36,7 @@ STYLES = {
 
 # Handwriting: the font file, and the height of its capitals in its own units.
 HANDWRITING = {
+    "drafting": ("EMSReadability.svg", 630),
     "architect": ("EMSTech.svg", 677),
     "hand": ("EMSFelix.svg", 665),
     "quill": ("EMSSociety.svg", 820),
@@ -224,6 +225,8 @@ def layout_text(
     hand = _Hand(natural, seed)
 
     text = unicodedata.normalize("NFC", text.translate(_REPLACE)).strip("\n")
+    if style == "drafting":  # all capitals, as on engineering drawings
+        text = text.upper()
     lines = [line for p in text.splitlines() for line in _wrap(p.rstrip(), font, width / scale)]
 
     # Room for the first line's capitals and accents, and the last line's tails.

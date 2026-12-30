@@ -290,8 +290,8 @@ def speed_figure(page: Drawing, c: complex, r: float) -> None:
     page.arrow(c + 1j * r, c + v + 1j * r)
     page.arrow(c + 0.7, c + v / 2)
     page.dashes(c - 1j * r, c + v + 1j * r, 0.9)
-    note(page, c.real + v + 1, c.imag + r + 0.9, 8, "v", 2.8)
-    note(page, c.real + v / 2 + 1.9, c.imag + 0.9, 10, "v/2", 2.8)
+    note(page, c.real + v + 1, c.imag + r + 0.9, 8, "v", 2.4)
+    note(page, c.real + v / 2 + 1.9, c.imag + 0.9, 10, "v/2", 2.4)
 
 
 def gearbox() -> Drawing:
@@ -302,8 +302,8 @@ def gearbox() -> Drawing:
     view = View(vec(0, 0, middle) + 45 * direction, (0, 0, middle), 13.2, (58, 92.8))
     page.model(exploded(), view, (12.5, 29, 127, 163), ground=0.0)
 
-    note(page, 13, 19.5, 114, "One sun, three planets", 5.4, seed=3)
-    note(page, 13, 27, 114, "Small turns, added up, move great things", 2.8, seed=4)
+    note(page, 13, 19.5, 114, "One sun, three planets", 4.6, seed=3)
+    note(page, 13, 27, 114, "Small turns, added up, move great things", 2.4, seed=4)
 
     def at(part: str, x: float, y: float, z: float) -> complex:
         return spot(view, x * UNIT, y * UNIT, (HEIGHTS[part] + z) * UNIT)
@@ -312,21 +312,21 @@ def gearbox() -> Drawing:
         ("Crank", "turn it four times", 40, at("crank", 5, 0, 5)),
         ("Pointer", "goes round once", 53, at("pointer", 32, 4.5, 5)),
         ("Lid", "locks with a twist", 68, at("lid", 44, -9, 9.1)),
-        ("Carrier", "gathers the planets", 88, at("carrier", 31, 5, 3.3)),
+        ("Carrier", "holds the planets", 88, at("carrier", 31, 5, 3.3)),
         ("Sun", "the crank turns it", 102, at("gears", 6, 5, 10)),
         ("Planets", "18 teeth each", 114, at("gears", 34, 4, 10)),
         ("Ring", "54 teeth, held still", 129, at("housing", 36, 18, 14)),
     )
     for name, what, y, to in names:
-        label(page, name, complex(95, y), to, 3.45)
-        note(page, 95, y + 5.8, 32, what, 2.25, seed=len(what))
-    note(page, 13, 96, 21, "Every part prints flat and fits by hand: no screws, no glue.", 2.25, seed=9)
+        label(page, name, complex(95, y), to)
+        note(page, 95, y + 5.8, 32, what, 1.95, seed=len(what))
+    note(page, 13, 96, 21, "Every part prints flat and fits by hand: no screws, no glue.", 1.95, seed=9)
 
     plan_figure(page, complex(32.5, 184.3), 0.37)
     speed_figure(page, complex(67, 183), 8.0)
-    note(page, 90, 169, 37, "The ring holds still. So a planet's centre moves at half the speed of the sun's teeth, on a circle twice as wide.", 2.25, seed=12)
-    note(page, 90, 195, 37, "1 + 54/18 = 4", 3.7, seed=13)
-    note(page, 90, 201.8, 37.5, "four turns in, one out", 2.25, seed=14)
+    note(page, 90, 169, 37, "The ring holds still. So a planet's centre moves at half the speed of the sun's teeth, on a circle twice as wide.", 1.95, seed=12)
+    note(page, 90, 195, 37, "1 + 54/18 = 4", 3.2, seed=13)
+    note(page, 90, 201.8, 37.5, "four turns in, one out", 1.95, seed=14)
     return page
 
 

@@ -2,13 +2,14 @@
 
 ## House style for drawings
 
-Unless asked otherwise, technical drawings follow `examples/gearbox.py`:
+Unless asked otherwise, technical drawings follow `examples/gearbox.py` (a part) and
+`examples/ship.py` (how something works):
 
 - **Drawing:** like Leonardo's engineering notebooks. Ink outlines a little unsteady, hatched shadows
   running down to the right, crossed where darker, a soft shadow on the ground. Model the part in 3D
   with its real dimensions and let `examples/sketch.py` draw it; don't fake views by hand.
-- **Lettering:** the `architect` style, clean and easy to read, never the antique `hand` or `quill`,
-  and no mirror writing. `notebook.note()` and `notebook.label()` already default to it.
+- **Lettering:** the `drafting` style, straight and clean capitals like those on engineering drawings.
+  Nothing curvy or antique, and no mirror writing. `notebook.note()` and `notebook.label()` already default to it.
 - **Words:** plain modern English, short and warm. A poetic title, one inspiring line under it, and
   notes that explain why it works. Don't attribute invented words to anyone.
 - **Page:** half-letter. One large main figure (exploded if it has several parts), names on leader
