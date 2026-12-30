@@ -62,18 +62,21 @@ def wall(yard: Yard) -> None:
     f, r = FOOT / 2, ROAD / 2
     left = strip(yard, [(-f, 0), (-r, HIGH)], 0, LENGTH, shade=0.95)
     strip(yard, [(f, 0), (r, HIGH)], 0, LENGTH, shade=1.0)
-    road = strip(yard, [(-r, HIGH), (r, HIGH)], 0, LENGTH, shade=1.6)
+    strip(yard, [(-r, HIGH), (r, HIGH)], 0, LENGTH, shade=1.6)
     yard.edge(left[:, 1])
-    yard.edge(road[:, 1])
-    clear = [(t - 6, t + 6) for t in TOWERS]
+    yard.edge([on_wall(s, r - 0.42, HIGH + 0.03) for s in np.linspace(0, TOWERS[0] - 4.5, 60)])
+    for side in (-1, 1):  # the top of the stone
+        d = side * (f + (r - f) * STONE / HIGH + 0.05)
+        yard.edge([on_wall(s, d, STONE) for s in np.linspace(0, TOWERS[0] - 4.5, 60)])
+    clear = [(t - 13, t + 14) for t in TOWERS]
 
     # The battlement on the outer side, and a plain low wall on the inner one.
     s = 1.0
     while s < LENGTH - 4:
         if not any(a < s < b for a, b in clear):
             block(yard, s, -r + 0.25, HIGH, 1.7, 0.45, 1.8, 1.3)
-        s += 2.5 if s < 40 else 5 if s < TOWERS[0] else 3.5  # fewer where they would run together
-    low = strip(yard, [(r - 0.4, HIGH), (r - 0.4, HIGH + 1)], 0, LENGTH, shade=1.3)
+        s += 2.5 if s < 18 else 7 if s < TOWERS[0] + 45 else 5  # fewer where they would run together
+    low = strip(yard, [(r - 0.4, HIGH), (r - 0.4, HIGH + 1)], 0, LENGTH, shade=2.5)
     strip(yard, [(r - 0.4, HIGH + 1), (r, HIGH + 1)], 0, LENGTH, shade=1.6)
     yard.edge(low[:, 1])
     yard.edge([on_wall(0, r - 0.4, HIGH), on_wall(0, r - 0.4, HIGH + 1), on_wall(0, r, HIGH + 1), on_wall(0, r, HIGH)])
@@ -84,14 +87,17 @@ def wall(yard: Yard) -> None:
 def tower(yard: Yard, s: float, near: bool) -> None:
     long, wide, top = 9.0, 8.6, HIGH + 5.5
     block(yard, s, 0, -4, long, wide, top + 4, 1.1)
-    foot = [(-long / 2, d) for d in np.linspace(FOOT / 2, wide / 2, 4)]
-    yard.edge([on_wall(s + a - 0.05, d, 0.1 - fall(s, d)) for a, d in foot])
-    for along in np.linspace(-long / 2 + 0.7, long / 2 - 0.7, 4 if near else 3):
-        for side in (-1, 1):
-            block(yard, s + along, side * (wide / 2 - 0.25), top, 1.4, 0.45, 1.5, 1.3)
-    for across in np.linspace(-wide / 2 + 0.7, wide / 2 - 0.7, 4)[1:-1]:
-        for side in (-1, 1):
-            block(yard, s + side * (long / 2 - 0.25), across, top, 0.45, 1.4, 1.5, 1.3)
+    middle, along, across = on_wall(s, 0, 0), heading(s), on_wall(s, 1, 0) - on_wall(s, 0, 0)
+    yard.edge([on_wall(s - long / 2 - 0.05, d, 0.1 - fall(s, d)) for d in np.linspace(FOOT / 2, wide / 2, 4)])
+    d = -wide / 2 - 0.05
+    yard.edge([on_wall(s + a, d, 0.1 - fall(s + a, d)) for a in np.linspace(-long / 2, long / 2, 9)])
+    # The battlement on the flat roof, only on the side that shows, or the rows would run together.
+    for n in range(4 if near else 3):
+        if near:
+            a, b, size = -long / 2 + 0.25, -wide / 2 + 0.7 + n * (wide - 1.4) / 3, (0.45, 1.4, 1.5)
+        else:
+            a, b, size = -long / 2 + 0.7 + n * (long - 1.4) / 2, -wide / 2 + 0.25, (1.4, 0.45, 1.5)
+        yard.model.box((middle + a * along + b * across + vec(0, 0, top + 0.75)) * yard.k, np.array(size) * yard.k, x=along, shade=1.3, grain=False)
 
     def opening(place, low: float, wide: float, high: float) -> None:
         """An arch, on a face of the tower. `place` turns a distance along the face into a point."""
@@ -100,7 +106,6 @@ def tower(yard: Yard, s: float, near: bool) -> None:
         z = np.concatenate([[low], low + high + wide / 2 * np.sin(t), [low, low]])
         yard.edge([place(a, b) for a, b in zip(x, z)])
 
-    middle, along, across = on_wall(s, 0, 0), heading(s), on_wall(s, 1, 0) - on_wall(s, 0, 0)
     outer = lambda at: lambda a, z: middle - across * (wide / 2 + 0.06) + along * (at + a) + vec(0, 0, z)
     front = lambda at: lambda a, z: middle - along * (long / 2 + 0.06) + across * (at + a) + vec(0, 0, z)
     for at in (-2.6, 0, 2.6):
@@ -123,22 +128,23 @@ def hill(yard: Yard) -> None:
     rng = np.random.default_rng(7)
     for side in (-1, 1):
         across = side * np.linspace(FOOT / 2 - 0.2, 26, 16)
-        yard.sheet([[on_wall(s, d, -fall(s, d)) for d in across] for s in rows], shade=3)
-        yard.edge([on_wall(s, side * (FOOT / 2 + 0.05), 0.05) for s in np.linspace(0, LENGTH, 200)])
+        yard.sheet([[on_wall(s, d, -fall(s, d)) for d in across] for s in rows], shade=6)
+        for a, b in ((0, TOWERS[0] - 4.5), (TOWERS[0] + 4.5, TOWERS[1] - 4.5), (TOWERS[1] + 4.5, LENGTH)):
+            yard.edge([on_wall(s, side * (FOOT / 2 + 0.05), 0.05) for s in np.linspace(a, b, 70)])
         s = 6.0
         while s < 150:
             start = rng.uniform(5, 18 if side > 0 else 12)
             run = side * np.linspace(start, start + rng.uniform(2, 6), 8)
             yard.edge([on_wall(s + 0.12 * k, d, -fall(s, d) + 0.05) for k, d in enumerate(run)])
             s += rng.uniform(1.5, 4)
-        yard.edge([on_wall(0, d, -fall(0, d)) for d in side * np.linspace(FOOT / 2, 13 if side < 0 else 7, 14)])  # the cut, on the ground
+        yard.edge([on_wall(0, d, -fall(0, d)) for d in side * np.linspace(FOOT / 2, 13 if side < 0 else 3.4, 14)])  # the cut, on the ground
     x = np.linspace(-420, 420, 160)
-    for far, high, seed in ((420, 78, 0.0), (620, 128, 2.0)):
+    for far, high, seed in ((420, 98, 0.0), (620, 148, 2.0)):
         z = high + 22 * np.sin(x / 71 + seed) + 11 * np.sin(x / 29 + 2 * seed) + 4 * np.sin(x / 11)
         ridge = np.column_stack([x + 130, np.full(len(x), far), z])
         yard.edge(ridge)
         ridge = ridge - vec(0, 0.5, 0)
-        yard.sheet(np.stack([ridge, ridge * vec(1, 1, 0)]), np.broadcast_to(vec(0, -1, 0), (2, len(x), 3)), shade=2, part=1)  # no shadow of the wall on them
+        yard.sheet(np.stack([ridge, ridge * vec(1, 1, 0)]), np.broadcast_to(vec(0, -1, 0), (2, len(x), 3)), shade=4, part=1)  # no shadow of the wall on them
 
 
 def inside(yard: Yard) -> None:
@@ -180,6 +186,8 @@ def shape_figure(page: Drawing, foot: complex, scale: float) -> None:
     page.line(np.array([foot - f, top - r, top + r, foot + f, foot - f]), shake=0.03, twice=1.0)
     page.line(np.array([top - r, top - r - 1.8j * scale, top - r + 0.5 * scale - 1.8j * scale, top - r + 0.5 * scale]), shake=0.02)
     page.line(np.array([top + r, top + r - 1j * scale, top + r - 0.5 * scale - 1j * scale, top + r - 0.5 * scale]), shake=0.02)
+    page.line(top + r + np.array([0, 2.3 + 0.35j, 2.3 + 0.8j, 0.1 + 0.8j]), shake=0.01, twice=1.0)  # where the rain runs out
+    note(page, (top + r).real + 0.9, top.imag - 0.9, 16, "spout", 1.95, heavy=True)
     page.line(np.array([foot - f - 4, foot + f + 7]), shake=0.04)
     side = foot + f + 3
     dimension(page, side, side - 1j * scale * HIGH, f"{HIGH} m", side + 1.2 - 0.45j * scale * HIGH)
@@ -201,6 +209,7 @@ def brick_figure(page: Drawing, corner: complex) -> None:
     joint = corner + 18.1 - 1j * (4 * high + 3 * gap - 1.5)
     note(page, joint.real + 1.5, joint.imag - 3.9, 16, "mortar", 1.95, heavy=True)
     page.segment(joint + 0.9 - 3.6j, joint, overshoot=0, shake=0.02)
+    page.arc(joint, 0.35, shake=0.01)
 
 
 def signal_figure(page: Drawing, corner: complex) -> None:
@@ -243,17 +252,17 @@ def great_wall() -> Drawing:
         return spot(view, *(on_wall(s, d, z) / UNIT))
 
     left = -1.5 - 1.6j
-    name(page, 96 + 44j, "Tower", "lookout and shelter", at(TOWERS[0] - 4.5, 1.2, HIGH + 4.3), left, 31)
-    name(page, 96 + 60.5j, "Road", "for troops and supplies", at(9.7, 1.2, HIGH), left, 31)
-    name(page, 96 + 77j, "Brick", "a skin to keep rain out", at(0, 2.7, 5.0), left, 31)
-    name(page, 96 + 93.5j, "Core", "rammed earth and rubble", at(0, 0.6, 3.4), left, 31)
+    name(page, 96 + 40j, "Tower", "lookout and shelter", at(TOWERS[0] - 4.5, 1.2, HIGH + 4.3), left, 31)
+    name(page, 96 + 57.5j, "Road", "drains rain to the inner side", at(9.7, 1.2, HIGH), left, 31)
+    name(page, 96 + 75j, "Brick", "a skin to keep rain out", at(0, 2.7, 5.0), left, 31)
+    name(page, 96 + 92.5j, "Core", "rammed earth and rubble", at(0, 0.6, 3.4), left, 31)
     name(page, 96 + 110j, "Stone", "big blocks for the heavy foot", at(0, 2.6, 0.45), left, 31)
-    name(page, 13 + 84j, "Battlement", "cover on the enemy side", at(6, -2.85, HIGH + 0.9), 31.5 - 1.6j, 34)
+    name(page, 13 + 84j, "Battlement", "cover on the enemy side", at(6, -2.85, HIGH + 0.9), 33.5 - 1.6j, 34)
 
     for x, title, text in (
-        (13, "Shape", "A foot wider than the top makes it hard to push over."),
+        (13, "Shape", "Sides that lean in hold back the heavy core. Sizes vary."),
         (53, "Sticky rice", "Rice soup in the lime made the mortar denser and stronger."),
-        (93, "Signals", "Smoke by day, fire by night. Three meant about 1 000 enemies."),
+        (93, "Signals", "Smoke by day, fire by night. Three, with three shots: over 1 000 men."),
     ):
         note(page, x, 128, 36, title, 3.5)
         note(page, x, 172, 35, text, 2.5)
@@ -262,7 +271,7 @@ def great_wall() -> Drawing:
     signal_figure(page, 92.5 + 161j)
 
     note(page, 13, 197.5, 114, f"({FOOT} + {ROAD}) / 2 x {HIGH} = {cubic_metres()} cubic m in each metre", 2.5)
-    note(page, 13, 202.6, 114, f"{TOTAL_KM // 1000} {TOTAL_KM % 1000} km of walls, over half way round the Earth", 2.5)
+    note(page, 13, 202.6, 114, f"{TOTAL_KM // 1000} {TOTAL_KM % 1000} km, every dynasty: half way round the Earth", 2.5)
     return page
 
 
