@@ -1,4 +1,5 @@
 import re
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -175,6 +176,14 @@ def test_svg_size(tmp_path, scale, size):
     assert (np.ptp(points.real), np.ptp(points.imag)) == pytest.approx(size, abs=0.1)
 
 
+def test_svg_that_exactly_fills_the_area_is_accepted(tmp_path):
+    file = tmp_path / "a.svg"
+    file.write_text(SVG)
+    assert load_svg(file, 29.9999, 80, scale=1)
+    with pytest.raises(PlotError, match="bigger than the paper"):
+        load_svg(file, 29, 80, scale=1)
+
+
 def test_svg_errors(tmp_path):
     for content in ("not an svg", '<svg xmlns="http://www.w3.org/2000/svg"/>'):
         file = tmp_path / "a.svg"
@@ -201,3 +210,15 @@ def test_command_line(tmp_path, monkeypatch, capsys):
     assert (tmp_path / "plot.svg").read_text() == SVG  # the preview must not replace the source
     assert run("text", "   ") == 1
     assert "nothing to draw" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("name", ["calculus", "physics"])
+def test_example_pages_can_be_plotted(tmp_path, monkeypatch, name):
+    folder = Path(__file__).parent.parent / "examples"
+    monkeypatch.syspath_prepend(str(folder))
+    import notes
+
+    file = tmp_path / f"{name}.svg"
+    getattr(notes, name)().save(file)
+    monkeypatch.setattr("sys.argv", ["penplot", "svg", str(file), "--scale", "1", "-o", str(tmp_path / "out.gcode")])
+    assert cli.main() == 0

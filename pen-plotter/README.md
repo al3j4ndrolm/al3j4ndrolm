@@ -90,6 +90,16 @@ files, and keep the overhang clear of the moving bed.
 `serif`, `italic`. Only latin letters and accents are supported. In an SVG, convert text to
 paths first; fills are drawn as outlines.
 
+## Math and diagrams
+
+`examples/notes.py` draws a page of calculus notes and a page of physics problems, with
+fractions, integrals, graphs and force diagrams. Copy it to make your own pages:
+
+```bash
+python examples/notes.py
+penplot svg examples/calculus.svg --scale 1 -c neptune4pro.toml -o calculus.gcode
+```
+
 ## Tests
 
 ```bash

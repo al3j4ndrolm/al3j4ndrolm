@@ -35,17 +35,17 @@ def load_svg(path: Path, width: float, height: float, *, scale: float | None = N
     points = np.concatenate(lines)
     x0, x1 = points.real.min(), points.real.max()
     y0, y1 = points.imag.min(), points.imag.max()
+    fit = min(
+        width / (x1 - x0) if x1 > x0 else np.inf,
+        height / (y1 - y0) if y1 > y0 else np.inf,
+    )
     if scale is None:
-        scale = min(
-            width / (x1 - x0) if x1 > x0 else np.inf,
-            height / (y1 - y0) if y1 > y0 else np.inf,
-        )
-        if not np.isfinite(scale):
-            scale = 1.0
+        scale = fit if np.isfinite(fit) else 1.0
     if scale <= 0:
         raise PlotError("the scale must be greater than 0")
-    if (x1 - x0) * scale > width + 1e-6 or (y1 - y0) * scale > height + 1e-6:
+    if scale > fit * 1.001:
         raise PlotError("the drawing is bigger than the paper inside its margins")
+    scale = min(scale, fit)  # a drawing that just fills the area can be over by a rounding error
     middle = complex((x0 + x1) / 2, (y0 + y1) / 2)
     return [(line - middle) * scale + complex(width / 2, height / 2) for line in lines]
 
