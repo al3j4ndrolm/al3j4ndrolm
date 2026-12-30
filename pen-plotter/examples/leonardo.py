@@ -331,5 +331,5 @@ PAGES = {"hoist": hoist, "screw": screw}
 if __name__ == "__main__":
     for name in sys.argv[1:] or PAGES:
         file = Path(__file__).parent / f"{name}.svg"
-        save(PAGES[name](), file)
+        save(PAGES[name](), file, spot=15)
         print(file)

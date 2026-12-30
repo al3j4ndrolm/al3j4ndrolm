@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 
 from notebook import note, save, spot
-from sketch import Drawing, Model, View, vec
+from sketch import Drawing, Model, View, frame, vec
 from ship import Yard
 
 ROOF, TOP = 320.0, 381.0  # the 86th floor, and the tip of the mast
@@ -138,7 +138,7 @@ def ground(yard: Yard) -> None:
     a, b = BASE[0] / 2, BASE[1] / 2
     left, back = -a - 16, b + 16
     street = np.array([[(left, -b, 0), (left, back, 0)], [(a, -b, 0), (a, back, 0)]])
-    yard.sheet(street, np.broadcast_to(vec(0, 0, 1), street.shape))
+    yard.sheet(street, np.broadcast_to(vec(0, 0, 1), street.shape), shade=6)
     walls = (([(s, -b) for s in np.linspace(left, a, 120)], vec(0, -1, 0)), ([(a, s) for s in np.linspace(-b, back, 60)], vec(1, 0, 0)))
     for number, (line, normal) in enumerate(walls):
         line = np.array(line)
@@ -198,7 +198,9 @@ def joint() -> Model:
 
 def rivet(yard: Yard, at, out, radius: float = 0.028) -> None:
     at, out = np.asarray(at, float), np.asarray(out, float)
-    yard.rod(at, at + 0.02 * out, radius, 0.7 * radius, steps=12, contour_gap=5)
+    u, v, w = frame(out)
+    t = np.linspace(0, 2 * np.pi, 13)[:, None]
+    yard.edge(at + 0.01 * w + radius * (np.cos(t) * u + np.sin(t) * v))
 
 
 def sway_figure(page: Drawing, at: complex, width: float, storey: float, lean: float, stiff: bool) -> None:

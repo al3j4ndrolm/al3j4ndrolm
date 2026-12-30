@@ -13,6 +13,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 
 import numpy as np
+import shapely
 from scipy.ndimage import gaussian_filter, maximum_filter
 
 Stroke = np.ndarray  # complex page coordinates in mm, y down
@@ -312,6 +313,12 @@ class Drawing:
         Lifting the pen takes longer than drawing, so this makes a drawing much faster.
         """
         loose = self.strokes[first:]
+        tree = shapely.STRtree([_as_line(s) for s in loose])
+
+        def free_way(a: complex, b: complex) -> bool:
+            inner = a + (b - a) * np.array([0.05, 0.95])  # without the ends, which touch the lines it joins
+            return clear(np.linspace(a, b, 9)) and not len(tree.query(_as_line(inner), predicate="intersects"))
+
         del self.strokes[first:]
         ends = np.array([(s[0], s[-1]) for s in loose]).reshape(-1, 2)
         free = np.abs(ends[:, 1] - ends[:, 0]) > 1.4  # joining short lines would make a scribble
@@ -326,7 +333,7 @@ class Drawing:
                 near = [np.unravel_index(n, away.shape) for n in np.argsort(away, axis=None)[:4]]
                 here = chain[-1][-1]
                 k, end = next(((k, end) for k, end in near if away[k, end] <= 1.6 * gap
-                               and clear(np.linspace(here, ends[k, end], 9))), (None, None))
+                               and free_way(here, ends[k, end])), (None, None))
                 if k is None:
                     break
                 free[k] = False
@@ -477,23 +484,27 @@ class Drawing:
         # between the first ones, and only the darkest a crossing layer, so that a pen can't fill them in.
         curved = np.isin(owner, [i for i, p in enumerate(patches) if p.contour])
         self._shade(np.where(curved | on_floor, 1.0, tone), owner, box, look, detail,
-                    ((0.66, 1.1, 50, 0.0), (0.46, 1.1, 50, 0.5), (0.24, 1.3, 100, 0.0)))
-        self._shade(np.where(curved, tone, 1.0), owner, box, look, detail, ((0.36, 1.1, 50, 0.0),))
-        self._shade(np.where(on_floor, tone, 1.0), owner, box, look, detail, ((0.80, 1.1, 8, 0.0), (0.55, 1.1, 8, 0.5)))
+                    ((0.66, 1.1, 50, 0.46), *([(0.24, 1.3, 100, None)] if detail >= 1 else [])))
+        self._shade(np.where(curved, tone, 1.0), owner, box, look, detail, ((0.36, 1.1, 50, None),))
+        self._shade(np.where(on_floor, tone, 1.0), owner, box, look, detail, ((0.80, 1.1, 8, 0.55),))
 
     def _shade(self, tone: np.ndarray, owner: np.ndarray, box, look, detail: float, layers) -> None:
+        """Hatch where the tone is under `threshold`, with more lines halfway where it is under `between`."""
         x0, y0, x1, y1 = box
         middle, reach = complex(x0 + x1, y0 + y1) / 2, abs(complex(x1 - x0, y1 - y0)) / 2
-        for threshold, gap, angle, offset in layers:
+        for threshold, gap, angle, between in layers:
             gap *= 0.4 + 0.6 * detail  # a small drawing needs finer hatching, but the pen stays as wide
             first = len(self.strokes)
             d = np.exp(1j * math.radians(angle))
-            for k in np.arange(-reach + offset * gap, reach, gap):
-                turn = np.exp(1j * self.rng.uniform(-0.006, 0.006))
+            for n, k in enumerate(np.arange(-reach, reach, gap / 2)):
+                limit = between if n % 2 else threshold
+                if limit is None:
+                    continue
+                turn = np.exp(1j * self.rng.uniform(-0.002, 0.002))
                 line = middle + 1j * d * (k + self.rng.uniform(-0.07, 0.07) * gap) + d * turn * np.arange(-reach, reach, 0.14)
-                on = look(line, tone, 1.0) < threshold + self.rng.uniform(-0.04, 0.04)
+                on = look(line, tone, 1.0) < limit + self.rng.uniform(-0.04, 0.04)
                 same = np.concatenate([[True], np.diff(look(line, owner, -1)) == 0])  # lift the pen between parts
-                self._runs(line, _close_gaps(on, 3) & same, 1.1, None, shake=0.05)
+                self._runs(line, _close_gaps(on, 3) & same, 2.2 if angle == 100 else 1.1, None, shake=0.05)
 
             def clear(way: Stroke) -> bool:
                 return len(set(look(way, owner, -1))) == 1 and bool((look(way, tone, 1.0) < threshold + 0.12).all())
@@ -532,6 +543,10 @@ class Drawing:
             behind = filled - gaussian_filter(filled, mm * resolution / 2)
             total += np.clip(behind / depth, 0, 1) * 0.5
         return total
+
+
+def _as_line(s: Stroke) -> shapely.LineString:
+    return shapely.linestrings(np.column_stack([s.real, s.imag]))
 
 
 def _close_gaps(on: np.ndarray, size: int) -> np.ndarray:

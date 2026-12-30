@@ -232,7 +232,9 @@ def ship() -> Model:
     for x in np.arange(57.8, 138, 5.8):
         yard.edge(np.linspace((x, -wall - 0.05, 0.1), (x, -wall - 0.05, TANK_TOP), 5))
     for x in BULKHEADS[:4]:
-        yard.box((x - 0.4, -wall, TANK_TOP), (x + 0.4, wall, DEPTH - 1), 1.0)
+        plate = np.array([[(x, y, z) for z in (TANK_TOP, DEPTH - 1)] for y in (-wall, wall)])
+        yard.sheet(plate, np.broadcast_to(vec(-1, 0, 0), plate.shape), shade=1.0)
+        yard.edge(np.linspace(plate[0, 0], plate[0, 1], 20))
     holds = {58.0: (6, 5), 85.4: (4, 6), 113.0: (6, 3)}
     for x, stacks in holds.items():
         cells = {(i, j, k) for i in range(2) for j in range(11) for k in range(min(5, stacks[i] + (j > 1)))}

@@ -9,11 +9,11 @@ import numpy as np
 import shapely
 
 from penplot.text import layout_text
-from scipy.ndimage import distance_transform_edt, uniform_filter
+from scipy.ndimage import distance_transform_edt, label as label_spots, uniform_filter
 from sketch import Drawing, View, vec
 
 WIDTH, HEIGHT, MARGIN = 139.7, 215.9, 12.0  # half-letter, in mm
-DARKEST = 50.0  # square mm that may be more than 80% ink, where detail is lost
+DARKEST, SPOT = 50.0, 3.0  # square mm that may be more than 80% ink, where detail is lost: in all, and in one place
 
 
 def note(page: Drawing, x: float, y: float, width: float, text: str, size: float = 2.5, style: str = "drafting",
@@ -71,7 +71,7 @@ def ink(page: Drawing, window: float = 2.0) -> np.ndarray:
     return uniform_filter((distance_transform_edt(paper) <= 1.25).astype(float), int(window * 10))
 
 
-def faults(page: Drawing, clear: float = 0.4) -> list[str]:
+def faults(page: Drawing, clear: float = 0.4, spot: float = SPOT) -> list[str]:
     """Lettering that anything else comes within `clear` mm of, and shading that is too dark."""
     lines = np.array([shapely.linestrings(np.column_stack([s.real, s.imag])) for s in page.strokes])
     tree, found = shapely.STRtree(lines), []
@@ -86,11 +86,15 @@ def faults(page: Drawing, clear: float = 0.4) -> list[str]:
     if (area := (covered > 0.8).sum() / 100) > DARKEST:
         y, x = np.unravel_index(covered.argmax(), covered.shape)
         found.append(f"the pen would fill in {area:.0f} square mm of hatching, first near ({x / 10:.0f}, {y / 10:.0f})")
+    spots, _ = label_spots(covered > 0.8)
+    for k in np.flatnonzero(np.bincount(spots.ravel())[1:] > 100 * spot) + 1:
+        y, x = np.argwhere(spots == k).mean(0) / 10
+        found.append(f"the pen would fill in a spot of {(spots == k).sum() / 100:.1f} square mm near ({x:.0f}, {y:.0f})")
     return found
 
 
-def save(page: Drawing, path: Path) -> None:
-    if found := faults(page):
+def save(page: Drawing, path: Path, spot: float = SPOT) -> None:
+    if found := faults(page, spot=spot):
         raise ValueError(f"{path.name}: " + "; ".join(found))
     points = np.concatenate(page.strokes)
     out = (points.real < MARGIN) | (points.real > WIDTH - MARGIN) | (points.imag < MARGIN) | (points.imag > HEIGHT - MARGIN)

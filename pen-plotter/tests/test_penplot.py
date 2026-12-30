@@ -243,7 +243,8 @@ def test_notebook_pages_can_be_plotted(tmp_path, monkeypatch, name):
     import ship
 
     file = tmp_path / f"{name}.svg"
-    notebook.save({**leonardo.PAGES, "gearbox": gearbox.gearbox, "ship": ship.cargo_ship, "empire": empire.empire_state}[name](), file)
+    notebook.save({**leonardo.PAGES, "gearbox": gearbox.gearbox, "ship": ship.cargo_ship, "empire": empire.empire_state}[name](), file,
+                  spot=notebook.SPOT if name in ("ship", "empire") else 15)
     monkeypatch.setattr("sys.argv", ["penplot", "svg", str(file), "--scale", "1", "-o", str(tmp_path / "out.gcode")])
     assert cli.main() == 0
 
@@ -325,6 +326,10 @@ def test_shading_that_would_fill_in_is_refused(monkeypatch):
     assert notebook.ink(shaded(0.5))[300, 300] == pytest.approx(0.5, abs=0.12)
     assert notebook.faults(shaded(0.5)) == []
     assert "fill in" in notebook.faults(shaded(0.25))[0]
+
+    small = Drawing()  # too little to matter for the page, but it hides what is there
+    small.strokes = [np.array([20 + 1j * y, 26 + 1j * y]) for y in np.arange(20, 26, 0.25)]
+    assert "spot" in notebook.faults(small)[0]
 
 
 def test_titles_are_bolder_than_notes(monkeypatch):

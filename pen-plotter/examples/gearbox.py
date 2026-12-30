@@ -336,5 +336,5 @@ def gearbox() -> Drawing:
 
 if __name__ == "__main__":
     file = Path(__file__).parent / "gearbox.svg"
-    save(gearbox(), file)
+    save(gearbox(), file, spot=15)
     print(file)
