@@ -43,6 +43,7 @@ class Patch:
     shade: float = 1.0  # below 1 for darker materials
     contour: str = ""  # "rows" or "columns": hatch along these grid lines
     contour_gap: float = 0.8  # mm between them on the page
+    slack: float = 0.0008  # how far behind something, for its distance, an outline still shows
     part: int = 0  # parts don't throw shadows on each other, for exploded views
 
 
@@ -117,7 +118,7 @@ class Model:
         v = np.cross(tangent, u)
         a = np.linspace(0, 2 * np.pi, 13)[None, :, None]
         ring = np.cos(a) * u[:, None] + np.sin(a) * v[:, None]
-        self.surface(path[:, None] + radius * ring, ring, shade=shade, contour="rows" if contour else "", contour_gap=0.7)
+        self.surface(path[:, None] + radius * ring, ring, shade=shade, contour="rows" if contour else "", contour_gap=0.7, slack=0.004)
         if twist:
             length = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))])
             for start in np.arange(0, length[-1], twist):
@@ -313,7 +314,7 @@ class Drawing:
         loose = self.strokes[first:]
         del self.strokes[first:]
         ends = np.array([(s[0], s[-1]) for s in loose]).reshape(-1, 2)
-        free = np.abs(ends[:, 1] - ends[:, 0]) > 2 * gap  # joining short lines would make a scribble
+        free = np.abs(ends[:, 1] - ends[:, 0]) > 1.4  # joining short lines would make a scribble
         self.strokes += [s for s, long in zip(loose, free) if not long]
         for i in range(len(loose)):
             if not free[i]:
@@ -427,15 +428,15 @@ class Drawing:
             return line, inside & (ln * (1 + slack) >= look(line, farthest, 0.0))
 
         def dense(line3d: np.ndarray) -> np.ndarray:
-            lx, ly, _ = view.project(line3d)
+            lx, ly, _ = view.project(line3d[:, :3])
             s = np.concatenate([[0], np.cumsum(np.hypot(np.diff(lx), np.diff(ly)))])
             t = np.linspace(0, s[-1], max(2, int(s[-1] / 0.2)))
-            return np.stack([np.interp(t, s, line3d[:, i]) for i in range(3)], -1)
+            return np.stack([np.interp(t, s, line3d[:, i]) for i in range(line3d.shape[1])], -1)
 
-        outlines = [line for p in model.patches for line in _silhouettes(p, view.eye)]
-        for kind, lines in (("edge", model.edges), ("outline", outlines)):
+        outlines = [([line], p.slack) for p in model.patches for line in _silhouettes(p, view.eye)]
+        for lines, slack in ((model.edges, 0.0008), *outlines):
             for line3d in lines:
-                line, on = visible(dense(line3d), 0.0008)
+                line, on = visible(dense(line3d), slack)
                 on = _close_gaps(on, 3)
                 for start, stop in np.flatnonzero(np.diff(np.concatenate([[0], on.astype(int), [0]]))).reshape(-1, 2):
                     run = line[start:stop]
@@ -444,7 +445,7 @@ class Drawing:
                         continue
                     heavy = float(look(run, dark, 0.0).mean())
                     straight = abs(run[-1] - run[0]) > 0.98 * length
-                    self.line(run, shake=0.10 * detail, twice=min(0.9, 0.15 + 1.6 * heavy), overshoot=0.5 * detail if straight and length > 6 else 0)
+                    self.line(run, shake=0.10 * detail, twice=min(0.5, 0.15 + 0.9 * heavy), overshoot=0.5 * detail if straight and length > 6 else 0)
         for line3d in model.details:
             line, on = visible(dense(line3d), 0.0008)
             on &= look(line, tone, 1.0) < 0.55 + 0.35 * self.rng.random()
@@ -456,36 +457,43 @@ class Drawing:
                 continue
             grid = p.points if p.contour == "rows" else p.points.swapaxes(0, 1)
             lx, ly, _ = view.project(grid)
-            steps = np.hypot(np.diff(lx, axis=0), np.diff(ly, axis=0)).max(1)
+            flat = lx + 1j * ly
+            across, tangent = np.diff(flat, axis=0), np.gradient(flat, axis=1)[:-1]
+            steps = np.abs(across).max(1)
+            apart = np.abs((across * np.conj(tangent)).imag) / np.maximum(np.abs(tangent), 1e-9)  # square to the lines
             along = np.concatenate([[0], np.cumsum(steps)])
-            for s in np.arange(0.3, along[-1], p.contour_gap * detail):
+            for number, s in enumerate(np.arange(0.3, along[-1], p.contour_gap * detail), start=1):
                 s += self.rng.uniform(-0.15, 0.15)
                 k = int(np.clip(np.searchsorted(along, s) - 1, 0, len(along) - 2))
                 f = np.clip((s - along[k]) / max(along[k + 1] - along[k], 1e-9), 0, 1)
-                line, on = visible(dense(grid[k] * (1 - f) + grid[k + 1] * f), 0.0008)
+                path = dense(np.column_stack([grid[k] * (1 - f) + grid[k + 1] * f, apart[k] / max(steps[k], 1e-9)]))
+                line, on = visible(path[:, :3], 0.0008)
+                # Where the lines run together, only every second, fourth or eighth one goes on.
+                on &= path[:, 3] * (number & -number) > 0.6
                 on &= (look(line, owner, -1) == i) & (look(line, tone, 1.0) < 0.66 + self.rng.uniform(-0.08, 0.08))
                 self._runs(line, on, 0.7, None, shake=0.05)
 
-        # Leonardo was left-handed, so his hatching runs down to the right.
+        # Leonardo was left-handed, so his hatching runs down to the right. Darker places get lines
+        # between the first ones, and only the darkest a crossing layer, so that a pen can't fill them in.
         curved = np.isin(owner, [i for i, p in enumerate(patches) if p.contour])
         self._shade(np.where(curved | on_floor, 1.0, tone), owner, box, look, detail,
-                    ((0.66, 1.0, 50, 0.0), (0.50, 1.0, 50, 0.5), (0.34, 0.9, 58, 0.0), (0.22, 0.8, 38, 0.0)))
-        self._shade(np.where(curved, tone, 1.0), owner, box, look, detail, ((0.44, 0.9, 50, 0.0), (0.27, 0.8, 60, 0.0)))
-        self._shade(np.where(on_floor, tone, 1.0), owner, box, look, detail, ((0.80, 1.1, 8, 0.0), (0.58, 1.1, 8, 0.5), (0.42, 1.0, 50, 0.0)))
+                    ((0.66, 1.1, 50, 0.0), (0.46, 1.1, 50, 0.5), (0.24, 1.3, 100, 0.0)))
+        self._shade(np.where(curved, tone, 1.0), owner, box, look, detail, ((0.36, 1.1, 50, 0.0),))
+        self._shade(np.where(on_floor, tone, 1.0), owner, box, look, detail, ((0.80, 1.1, 8, 0.0), (0.55, 1.1, 8, 0.5)))
 
     def _shade(self, tone: np.ndarray, owner: np.ndarray, box, look, detail: float, layers) -> None:
         x0, y0, x1, y1 = box
         middle, reach = complex(x0 + x1, y0 + y1) / 2, abs(complex(x1 - x0, y1 - y0)) / 2
         for threshold, gap, angle, offset in layers:
-            gap *= detail * 0.75
+            gap *= 0.4 + 0.6 * detail  # a small drawing needs finer hatching, but the pen stays as wide
             first = len(self.strokes)
             d = np.exp(1j * math.radians(angle))
             for k in np.arange(-reach + offset * gap, reach, gap):
-                turn = np.exp(1j * self.rng.uniform(-0.025, 0.025))
-                line = middle + 1j * d * (k + self.rng.uniform(-0.18, 0.18) * gap) + d * turn * np.arange(-reach, reach, 0.14)
+                turn = np.exp(1j * self.rng.uniform(-0.006, 0.006))
+                line = middle + 1j * d * (k + self.rng.uniform(-0.07, 0.07) * gap) + d * turn * np.arange(-reach, reach, 0.14)
                 on = look(line, tone, 1.0) < threshold + self.rng.uniform(-0.04, 0.04)
                 same = np.concatenate([[True], np.diff(look(line, owner, -1)) == 0])  # lift the pen between parts
-                self._runs(line, _close_gaps(on, 3) & same, 1.1, None, shake=0.09)
+                self._runs(line, _close_gaps(on, 3) & same, 1.1, None, shake=0.05)
 
             def clear(way: Stroke) -> bool:
                 return len(set(look(way, owner, -1))) == 1 and bool((look(way, tone, 1.0) < threshold + 0.12).all())

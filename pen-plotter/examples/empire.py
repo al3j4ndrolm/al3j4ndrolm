@@ -28,7 +28,7 @@ ROCK = -17.0  # where the columns stand
 BAY = 5.8
 
 CUT = (39, 65)  # floors where the wall is left out
-SOUTH, EAST = 1.2, 1.9  # how light the two near walls are: one with no hatching, one with a single layer
+SOUTH, EAST = 1.6, 1.9  # how light the two near walls are: one with no hatching, one with a single layer
 MIDDLE = 3.0  # x where the cut in the south wall starts
 
 
@@ -86,7 +86,7 @@ def block(yard: Yard, a: float, b: float, low: float, high: float, cut: bool) ->
     for face, half, other in (("south", a, b), ("east", b, a)):
         count = round(2 * half / BAY)
         for i in range(count):
-            for side in (0.27, 0.73):  # the edges of a column of windows
+            for side in (0.27, 0.73) if face == "south" else (0.5,):  # the edges of a column of windows
                 s = -half + 2 * half * (i + side) / count
                 parts = [(low, high)]
                 if cut and (face == "east" or s > MIDDLE - 1):
@@ -101,15 +101,15 @@ def skeleton(yard: Yard, a: float, b: float) -> None:
     first = len(yard.model.patches)
     z0, z1 = height(CUT[0]), height(CUT[1])
     core = np.array([[(-a + 9, -b + 9, z0), (-a + 9, -b + 9, z1)], [(a - 9, -b + 9, z0), (a - 9, -b + 9, z1)]])
-    yard.sheet(core, np.broadcast_to(vec(0, -1, 0), core.shape), shade=1.2)
+    yard.sheet(core, np.broadcast_to(vec(0, -1, 0), core.shape), shade=3)
     core = np.array([[(a - 9, -b + 9, z0), (a - 9, -b + 9, z1)], [(a - 9, b, z0), (a - 9, b, z1)]])
-    yard.sheet(core, np.broadcast_to(vec(1, 0, 0), core.shape), shade=1.2)
+    yard.sheet(core, np.broadcast_to(vec(1, 0, 0), core.shape), shade=3)
     for floor in range(CUT[0], CUT[1]):
         z = height(floor)
         slab = np.array([[(-a, -b, z), (-a, b, z)], [(a, -b, z), (a, b, z)]])
         yard.sheet(slab, np.broadcast_to(vec(0, 0, 1), slab.shape), shade=3)
         if floor > CUT[0] and floor % 2:  # a line for every other floor, or they would run together
-            yard.edge(np.linspace((MIDDLE + 1, -b, z), (a, -b, z), 30))
+            yard.edge(np.linspace((MIDDLE + ragged(z / 9, 0.8), -b, z), (a, -b, z), 30))
             yard.edge(np.linspace((a, -b, z), (a, b, z), 30))
     for i in np.linspace(a, -a, round(2 * a / BAY) + 1):
         if i > MIDDLE + 1:
@@ -121,8 +121,8 @@ def skeleton(yard: Yard, a: float, b: float) -> None:
 
 
 def mast(yard: Yard) -> None:
-    yard.box((-14, -9, ROOF), (14, 9, ROOF + 5), 1.0)
-    yard.box((-9, -7, ROOF + 5), (9, 7, ROOF + 12), 1.0)
+    yard.box((-14, -11, ROOF), (14, 11, ROOF + 5), 1.0)
+    yard.box((-9, -9, ROOF + 5), (9, 9, ROOF + 12), 1.0)
     yard.rod((0, 0, ROOF + 12), (0, 0, ROOF + 44), 5.0, 4.6, steps=32)
     for turn in range(4):  # the wings that brace it
         c, s = math.cos(turn * math.pi / 2), math.sin(turn * math.pi / 2)
@@ -145,7 +145,7 @@ def ground(yard: Yard) -> None:
         s = line.sum(1)
         bottom = ROCK - 9 + ragged(s / 5, 1.6)
         sheet = np.stack([np.column_stack([line, np.zeros(len(line))]), np.column_stack([line, bottom])])
-        yard.sheet(sheet, np.broadcast_to(normal, sheet.shape), shade=3)
+        yard.sheet(sheet, np.broadcast_to(normal, sheet.shape), shade=6)
         yard.edge(sheet[0])
         yard.edge(sheet[1])
         out = normal[:2] * 0.05
@@ -210,8 +210,7 @@ def sway_figure(page: Drawing, at: complex, width: float, storey: float, lean: f
             page.line(at + width * side + lean * (k + shape) - 1j * storey * (k + t), shake=0.02, twice=1.0 if stiff else 0.3)
     for k in range(1, 4):
         left = at + lean * k - 1j * storey * k
-        bend = 0.35 * np.sin(2 * np.pi * t) if stiff else 0 * t
-        page.line(left + width * t + 1j * bend, shake=0.02, twice=1.0 if stiff else 0.3)
+        page.line(left + width * t, shake=0.02, twice=1.0 if stiff else 0.3)
         for side in (0, 1):
             corner = left + width * side
             if stiff:
@@ -220,6 +219,8 @@ def sway_figure(page: Drawing, at: complex, width: float, storey: float, lean: f
                     page.line(np.array([corner + size * inward, corner + 1j * size]), shake=0.01)
             else:
                 page.arc(corner, 0.55, shake=0.01)
+                if k == 1:
+                    page.arc(at + width * side, 0.55, shake=0.01)
     for side in (0, 1):
         foot = at + width * side
         page.line(np.array([foot - 1.5, foot + 1.5]), shake=0.02, twice=1.0)

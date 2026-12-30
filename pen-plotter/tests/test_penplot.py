@@ -312,6 +312,21 @@ def test_lettering_that_is_crossed_is_refused(tmp_path, monkeypatch):
         notebook.save(page, tmp_path / "page.svg")
 
 
+def test_shading_that_would_fill_in_is_refused(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).parent.parent / "examples"))
+    import notebook
+    from sketch import Drawing
+
+    def shaded(gap):
+        page = Drawing()
+        page.strokes = [np.array([20 + 1j * y, 40 + 1j * y]) for y in np.arange(20, 40, gap)]
+        return page
+
+    assert notebook.ink(shaded(0.5))[300, 300] == pytest.approx(0.5, abs=0.12)
+    assert notebook.faults(shaded(0.5)) == []
+    assert "fill in" in notebook.faults(shaded(0.25))[0]
+
+
 def test_drafting_is_all_capitals():
     def points(text):
         return np.concatenate(layout_text(text, 100, 100, style="drafting")[0])

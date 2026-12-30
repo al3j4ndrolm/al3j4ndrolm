@@ -195,7 +195,7 @@ def hoist() -> Drawing:
 
     note(page, 13, 19, 114, "Of the hoist with toothed wheels", 4.4, seed=3)
     note(page, 95, 49, 31, "The man turns the crank C, and the little wheel B of ten teeth drives the great wheel A of forty. "
-         "So B must turn four times that A may turn once.", 2.3, seed=8)
+         "So the drum D winds slowly, and lifts the stone E.", 2.3, seed=8)
     note(page, 13, 25.5, 114, "What is gained in strength is lost in speed", 2.3, seed=41, mirror=True)
     note(page, 13, 60, 18, "Let the cord be new, and wound close, so it does not ride upon itself.", 2.2, seed=12)
     label(page, "A", complex(36, 109), spot(view, -0.86, -1.38, 1.45))
@@ -233,7 +233,7 @@ def screw_model() -> Model:
     m = Model()
     cloth, angle = sail()
     m.surface(cloth, shade=0.84, contour="rows", contour_gap=0.8)
-    for _ in range(46):  # folds, gathered at the mast
+    for _ in range(20):  # folds, gathered at the mast
         i, inner = m.rng.randrange(len(cloth)), m.rng.randrange(1, 4)
         m.edges.append(cloth[i, inner : inner + m.rng.randrange(5, 14)] + vec(0, 0, 0.004))
     m.tube(cloth[:, -1], 0.032, shade=0.8)
@@ -308,11 +308,11 @@ def screw() -> Drawing:
 
     note(page, 13, 19, 114, "Of the screw that would climb the air", 4.4, seed=4)
     note(page, 13, 25.5, 114, "Who would fly must first learn the ways of the wind", 2.3, seed=42, mirror=True)
-    note(page, 13, 38, 30, "As a screw of iron bores into wood, so a broad screw of linen, turned with great speed, should bore into the air and rise.", 2.3, seed=31)
+    note(page, 13, 38, 30, "A broad screw of linen A, turned fast by the bars C, should bore into the air and rise. The stays at B hold the mast.", 2.3, seed=31)
     note(page, 98, 42, 29, "Stop the pores of the linen with starch, that no wind may pass.", 2.3, seed=32)
     rim = sail()[0][90:170, -1]
     label(page, "A", complex(118, 70), spot(view, *rim[np.argmax(view.project(rim)[0])]))
-    label(page, "B", complex(20, 99), spot(view, -0.16, 0, 1.37))
+    label(page, "B", complex(20, 104), spot(view, -0.16, 0, 1.37))
     label(page, "C", complex(20, 112), spot(view, -0.95, -0.72, 0.68))
 
     spiral_figure(page, complex(34, 169))

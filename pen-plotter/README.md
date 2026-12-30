@@ -116,7 +116,7 @@ python examples/gearbox.py
 penplot svg examples/gearbox.svg --scale 1 -c neptune4pro.toml -o gearbox.gcode
 ```
 
-Use a 0.2-0.3 mm fineliner, as the hatching fills in with a thicker pen. A page takes 20-30 minutes.
+Use a 0.2-0.3 mm fineliner, as the hatching fills in with a thicker pen. A page takes 16-25 minutes.
 
 ## Speed
 

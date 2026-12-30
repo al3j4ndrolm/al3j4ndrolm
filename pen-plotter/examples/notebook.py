@@ -9,9 +9,11 @@ import numpy as np
 import shapely
 
 from penplot.text import layout_text
+from scipy.ndimage import distance_transform_edt, uniform_filter
 from sketch import Drawing, View, vec
 
 WIDTH, HEIGHT, MARGIN = 139.7, 215.9, 12.0  # half-letter, in mm
+DARKEST = 50.0  # square mm that may be more than 80% ink, where detail is lost
 
 
 def note(page: Drawing, x: float, y: float, width: float, text: str, size: float = 2.5, style: str = "drafting",
@@ -51,8 +53,19 @@ def polar(center: complex, radius: float, angle: float) -> complex:
     return center + radius * cmath.exp(-1j * angle)
 
 
+def ink(page: Drawing, window: float = 2.0) -> np.ndarray:
+    """How much of the paper around each spot a 0.25 mm pen covers, from 0 to 1, in steps of 0.1 mm."""
+    paper = np.ones((int(HEIGHT * 10) + 1, int(WIDTH * 10) + 1), bool)
+    for s in page.strokes:
+        along = np.concatenate([[0], np.cumsum(np.abs(np.diff(s)))])
+        t = np.linspace(0, along[-1], int(along[-1] / 0.05) + 2)
+        x, y = np.interp(t, along, s.real), np.interp(t, along, s.imag)
+        paper[np.clip(np.rint(y * 10).astype(int), 0, paper.shape[0] - 1), np.clip(np.rint(x * 10).astype(int), 0, paper.shape[1] - 1)] = False
+    return uniform_filter((distance_transform_edt(paper) <= 1.25).astype(float), int(window * 10))
+
+
 def faults(page: Drawing, clear: float = 0.4) -> list[str]:
-    """Lettering that anything else crosses, or comes within `clear` mm of."""
+    """Lettering that anything else comes within `clear` mm of, and shading that is too dark."""
     lines = np.array([shapely.linestrings(np.column_stack([s.real, s.imag])) for s in page.strokes])
     tree, found = shapely.STRtree(lines), []
     for first, last, text in page.notes:
@@ -62,6 +75,10 @@ def faults(page: Drawing, clear: float = 0.4) -> list[str]:
         for k in near[(near < first) | (near >= last)]:
             x, y = shapely.get_coordinates(shapely.shortest_line(letters, lines[k]))[0]
             found.append(f"'{text[:30]}' is touched near ({x:.1f}, {y:.1f})")
+    covered = ink(page)
+    if (area := (covered > 0.8).sum() / 100) > DARKEST:
+        y, x = np.unravel_index(covered.argmax(), covered.shape)
+        found.append(f"the pen would fill in {area:.0f} square mm of hatching, first near ({x / 10:.0f}, {y / 10:.0f})")
     return found
 
 

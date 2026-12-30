@@ -312,7 +312,7 @@ def gearbox() -> Drawing:
     names = (
         ("Crank", "turn four times", 41, at("crank", 5, 0, 5)),
         ("Pointer", "turns once", 55, at("pointer", 32, 4.5, 5)),
-        ("Lid", "twists to lock", 70, at("lid", 44, -9, 9.1)),
+        ("Lid", "twists to lock", 70, at("lid", 44, 0, 9.1)),
         ("Carrier", "holds planets", 85, at("carrier", 31, 5, 3.3)),
         ("Sun", "fits the crank", 100, at("gears", 3, -1, 34)),
         ("Planets", "18 teeth each", 115, at("gears", 34, 4, 10)),
