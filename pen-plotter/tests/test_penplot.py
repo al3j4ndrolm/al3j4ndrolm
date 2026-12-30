@@ -233,16 +233,17 @@ def test_example_pages_can_be_plotted(tmp_path, monkeypatch, name):
     assert cli.main() == 0
 
 
-@pytest.mark.parametrize("name", ["hoist", "screw", "gearbox", "ship"])
+@pytest.mark.parametrize("name", ["hoist", "screw", "gearbox", "ship", "empire"])
 def test_notebook_pages_can_be_plotted(tmp_path, monkeypatch, name):
     monkeypatch.syspath_prepend(str(Path(__file__).parent.parent / "examples"))
+    import empire
     import gearbox
     import leonardo
     import notebook
     import ship
 
     file = tmp_path / f"{name}.svg"
-    notebook.save({**leonardo.PAGES, "gearbox": gearbox.gearbox, "ship": ship.cargo_ship}[name](), file)
+    notebook.save({**leonardo.PAGES, "gearbox": gearbox.gearbox, "ship": ship.cargo_ship, "empire": empire.empire_state}[name](), file)
     monkeypatch.setattr("sys.argv", ["penplot", "svg", str(file), "--scale", "1", "-o", str(tmp_path / "out.gcode")])
     assert cli.main() == 0
 
@@ -283,6 +284,32 @@ def test_ship_numbers_match_its_hull(monkeypatch):
     fullness = volume / (ship.LENGTH * ship.BEAM * ship.DRAUGHT)
     assert 0.55 < fullness < 0.75  # as real container ships
     assert ship.tonnes() == pytest.approx(volume * ship.SEA_WATER, rel=0.01)
+
+
+def test_empire_state_numbers_match_the_building(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).parent.parent / "examples"))
+    import empire
+
+    short_ton, foot = 0.90718, 0.3048
+    assert empire.TONNES == pytest.approx(365_000 * short_ton, rel=0.01)
+    assert empire.STEEL_TONNES == pytest.approx(57_000 * short_ton, rel=0.01)
+    assert empire.TOP == pytest.approx(1250 * foot, abs=0.1)
+    assert -empire.ROCK == pytest.approx(55 * foot, abs=0.3)
+    assert empire.tonnes_on_each_square_metre() == 45
+
+
+def test_lettering_that_is_crossed_is_refused(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).parent.parent / "examples"))
+    import notebook
+    from sketch import Drawing
+
+    page = Drawing()
+    notebook.note(page, 20, 40, 60, "Clear words")
+    page.segment(20 + 60j, 60 + 60j)
+    notebook.save(page, tmp_path / "page.svg")
+    page.segment(20 + 39j, 60 + 39j)
+    with pytest.raises(ValueError, match="Clear words"):
+        notebook.save(page, tmp_path / "page.svg")
 
 
 def test_drafting_is_all_capitals():

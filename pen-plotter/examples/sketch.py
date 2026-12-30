@@ -240,6 +240,7 @@ class Drawing:
 
     def __init__(self, seed: int = 3):
         self.strokes: list[Stroke] = []
+        self.notes: list[tuple[int, int, str]] = []  # the strokes that are lettering, and what they say
         self.rng = random.Random(seed)
 
     def _shaky(self, line: Stroke, amount: float) -> Stroke:
@@ -248,7 +249,7 @@ class Drawing:
         s = np.concatenate([[0], np.cumsum(steps)])
         if s[-1] < 0.05:
             return line
-        n = max(2, int(s[-1] / 0.4) + 1)
+        n = max(2, int(s[-1] / 0.4) + 1, min(len(line), 21))
         t = np.linspace(0, s[-1], n)
         # Keep corners: add the original points back in.
         t = np.unique(np.concatenate([t, s])) if len(line) < 12 else t
@@ -279,7 +280,7 @@ class Drawing:
 
     def arc(self, center: complex, radius: float, start: float = 0, stop: float = 2 * math.pi, **ink) -> None:
         extra = 0.12 if abs(stop - start) > 6.2 else 0  # a drawn circle overlaps its start
-        t = np.linspace(start, stop + extra, max(8, int(radius * abs(stop - start) / 0.5)))
+        t = np.linspace(start, stop + extra, max(20, int(radius * abs(stop - start) / 0.5)))
         self.line(center + radius * np.exp(-1j * t), **ink)
 
     def dashes(self, a: complex, b: complex, dash: float = 1.3) -> None:
@@ -301,17 +302,19 @@ class Drawing:
         for k in np.arange(-reach, reach, gap):
             p = middle + 1j * d * (k + self.rng.uniform(-0.12, 0.12) * gap) + d * np.arange(-reach, reach, 0.15)
             self._runs(p, np.array([inside(q.real, q.imag) for q in p]), 0.5, None)
-        self._zigzag(first, gap)
+        self._zigzag(first, gap, lambda way: all(inside(q.real, q.imag) for q in way))
 
-    def _zigzag(self, first: int, gap: float) -> None:
-        """Join the hatching drawn since stroke number `first`, where one line ends beside the next.
+    def _zigzag(self, first: int, gap: float, clear) -> None:
+        """Join the hatching drawn since stroke number `first`, where one line ends beside the next
+        and `clear` says that the way between them stays inside the shaded area.
 
         Lifting the pen takes longer than drawing, so this makes a drawing much faster.
         """
         loose = self.strokes[first:]
         del self.strokes[first:]
         ends = np.array([(s[0], s[-1]) for s in loose]).reshape(-1, 2)
-        free = np.ones(len(loose), bool)
+        free = np.abs(ends[:, 1] - ends[:, 0]) > 2 * gap  # joining short lines would make a scribble
+        self.strokes += [s for s, long in zip(loose, free) if not long]
         for i in range(len(loose)):
             if not free[i]:
                 continue
@@ -319,8 +322,11 @@ class Drawing:
             chain = [loose[i]]
             while free.any():
                 away = np.where(free[:, None], np.abs(ends - chain[-1][-1]), np.inf)
-                k, end = np.unravel_index(np.argmin(away), away.shape)
-                if away[k, end] > 1.6 * gap:
+                near = [np.unravel_index(n, away.shape) for n in np.argsort(away, axis=None)[:4]]
+                here = chain[-1][-1]
+                k, end = next(((k, end) for k, end in near if away[k, end] <= 1.6 * gap
+                               and clear(np.linspace(here, ends[k, end], 9))), (None, None))
+                if k is None:
                     break
                 free[k] = False
                 chain.append(loose[k][::-1] if end else loose[k])
@@ -389,7 +395,8 @@ class Drawing:
             if mine.any() and len(casts):
                 lit[mine] = self._lit(points, casts, (world + normal * 0.03)[mine], toward)
         distance = np.where(seen, 1 / np.maximum(depth, 1e-9), np.nan)
-        corner = self._corners(distance, seen, resolution)
+        # Parts of an exploded view float, so nothing is dark for being close behind another.
+        corner = 0 if part.any() else self._corners(distance, seen, resolution)
         shade = np.array([p.shade for p in patches])[owner]
         tone = np.where(seen, shade * (0.27 + 0.10 * normal[..., 2] + 0.98 * facing * lit) * (1 - 0.5 * corner), 1.0)
         # Uneven light, so that hatching trails off instead of filling each face to its edge.
@@ -399,8 +406,7 @@ class Drawing:
         # The ground only shows shadow, fading out towards the edges of the picture.
         edge = np.minimum(np.minimum(px, shape[1] - px), np.minimum(py, shape[0] - py)) / resolution
         fade = np.clip((edge - 2 + 2 * soft / max(soft.std(), 1e-9)) / 14, 0, 1)
-        near_floor = 0.2 * corner if not part.any() else 0  # parts of an exploded view float above it
-        tone = np.where(on_floor, 1 - (0.62 * (1 - lit) + near_floor) * fade, tone)
+        tone = np.where(on_floor, 1 - 0.62 * (1 - lit) * fade, tone)
         tone = gaussian_filter(tone, 0.5)
 
         def look(line: Stroke, image: np.ndarray, outside: float) -> np.ndarray:
@@ -429,7 +435,7 @@ class Drawing:
         outlines = [line for p in model.patches for line in _silhouettes(p, view.eye)]
         for kind, lines in (("edge", model.edges), ("outline", outlines)):
             for line3d in lines:
-                line, on = visible(dense(line3d), 0.004)
+                line, on = visible(dense(line3d), 0.0008)
                 on = _close_gaps(on, 3)
                 for start, stop in np.flatnonzero(np.diff(np.concatenate([[0], on.astype(int), [0]]))).reshape(-1, 2):
                     run = line[start:stop]
@@ -440,7 +446,7 @@ class Drawing:
                     straight = abs(run[-1] - run[0]) > 0.98 * length
                     self.line(run, shake=0.10 * detail, twice=min(0.9, 0.15 + 1.6 * heavy), overshoot=0.5 * detail if straight and length > 6 else 0)
         for line3d in model.details:
-            line, on = visible(dense(line3d), 0.004)
+            line, on = visible(dense(line3d), 0.0008)
             on &= look(line, tone, 1.0) < 0.55 + 0.35 * self.rng.random()
             self._runs(line, on, 1.0, 9, shake=0.08)
 
@@ -456,7 +462,7 @@ class Drawing:
                 s += self.rng.uniform(-0.15, 0.15)
                 k = int(np.clip(np.searchsorted(along, s) - 1, 0, len(along) - 2))
                 f = np.clip((s - along[k]) / max(along[k + 1] - along[k], 1e-9), 0, 1)
-                line, on = visible(dense(grid[k] * (1 - f) + grid[k + 1] * f), 0.004)
+                line, on = visible(dense(grid[k] * (1 - f) + grid[k + 1] * f), 0.0008)
                 on &= (look(line, owner, -1) == i) & (look(line, tone, 1.0) < 0.66 + self.rng.uniform(-0.08, 0.08))
                 self._runs(line, on, 0.7, None, shake=0.05)
 
@@ -479,8 +485,12 @@ class Drawing:
                 line = middle + 1j * d * (k + self.rng.uniform(-0.18, 0.18) * gap) + d * turn * np.arange(-reach, reach, 0.14)
                 on = look(line, tone, 1.0) < threshold + self.rng.uniform(-0.04, 0.04)
                 same = np.concatenate([[True], np.diff(look(line, owner, -1)) == 0])  # lift the pen between parts
-                self._runs(line, _close_gaps(on, 3) & same, 0.6, None, shake=0.09)
-            self._zigzag(first, gap)
+                self._runs(line, _close_gaps(on, 3) & same, 1.1, None, shake=0.09)
+
+            def clear(way: Stroke) -> bool:
+                return len(set(look(way, owner, -1))) == 1 and bool((look(way, tone, 1.0) < threshold + 0.12).all())
+
+            self._zigzag(first, gap, clear)
 
     @staticmethod
     def _lit(points: np.ndarray, triangles: np.ndarray, world: np.ndarray, toward: np.ndarray) -> np.ndarray:

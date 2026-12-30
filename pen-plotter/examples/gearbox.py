@@ -146,7 +146,7 @@ class Part:
         self.face(low, high, z1)
 
 
-HEIGHTS = {"housing": 0, "gears": 66, "carrier": 115, "lid": 160, "pointer": 187, "crank": 203}
+HEIGHTS = {"housing": 0, "gears": 66, "carrier": 125, "lid": 170, "pointer": 197, "crank": 213}
 POINTER_TURN, CRANK_TURN = math.radians(8), math.radians(200)
 
 
@@ -219,7 +219,8 @@ def exploded() -> Model:
         for z in np.arange(low, high, 5.0):
             m.edges.append(np.linspace(vec(x, y, z), vec(x, y, min(z + 2.8, high)), 8) * UNIT)
 
-    axis(0, 0, 4.6, 236)
+    for low, high in ((4.6, 66), (103.7, 125), (143.8, 170), (179.1, 197), (202, 213), (218, 246)):
+        axis(0, 0, low, high)
     for k in range(3):
         a = 2 * math.pi * k / 3
         axis(CENTERS * math.cos(a), CENTERS * math.sin(a), HEIGHTS["gears"] + 13.2, HEIGHTS["carrier"])
@@ -296,37 +297,40 @@ def speed_figure(page: Drawing, c: complex, r: float) -> None:
 
 def gearbox() -> Drawing:
     page = Drawing(seed=6)
-    middle = 118 * UNIT
+    middle = 123 * UNIT
     around, above = math.radians(-70), math.radians(26)
     direction = vec(math.cos(around) * math.cos(above), math.sin(around) * math.cos(above), math.sin(above))
-    view = View(vec(0, 0, middle) + 45 * direction, (0, 0, middle), 13.2, (58, 92.8))
+    view = View(vec(0, 0, middle) + 45 * direction, (0, 0, middle), 12.6, (56, 92.8))
     page.model(exploded(), view, (12.5, 29, 127, 163), ground=0.0)
 
-    note(page, 13, 19.5, 114, "One sun, three planets", 4.6, seed=3)
-    note(page, 13, 27, 114, "Small turns, added up, move great things", 2.4, seed=4)
+    note(page, 13, 19.5, 114, "One sun, three planets", 5, heavy=True)
+    note(page, 13, 27, 114, "Small turns, added up, move great things", 2.5)
 
     def at(part: str, x: float, y: float, z: float) -> complex:
         return spot(view, x * UNIT, y * UNIT, (HEIGHTS[part] + z) * UNIT)
 
     names = (
-        ("Crank", "turn it four times", 40, at("crank", 5, 0, 5)),
-        ("Pointer", "goes round once", 53, at("pointer", 32, 4.5, 5)),
-        ("Lid", "locks with a twist", 68, at("lid", 44, -9, 9.1)),
-        ("Carrier", "holds the planets", 88, at("carrier", 31, 5, 3.3)),
-        ("Sun", "the crank turns it", 102, at("gears", 6, 5, 10)),
-        ("Planets", "18 teeth each", 114, at("gears", 34, 4, 10)),
-        ("Ring", "54 teeth, held still", 129, at("housing", 36, 18, 14)),
+        ("Crank", "turn four times", 41, at("crank", 5, 0, 5)),
+        ("Pointer", "goes once", 55, at("pointer", 32, 4.5, 5)),
+        ("Lid", "twists to lock", 70, at("lid", 44, -9, 9.1)),
+        ("Carrier", "holds planets", 85, at("carrier", 31, 5, 3.3)),
+        ("Sun", "fits the crank", 100, at("gears", 3, -1, 34)),
+        ("Planets", "18 teeth each", 115, at("gears", 34, 4, 10)),
+        ("Ring", "54 teeth, fixed", 130, at("housing", 45, 10, 23.4)),
     )
     for name, what, y, to in names:
-        label(page, name, complex(95, y), to)
-        note(page, 95, y + 5.8, 32, what, 1.95, seed=len(what))
-    note(page, 13, 96, 21, "Every part prints flat and fits by hand: no screws, no glue.", 1.95, seed=9)
+        label(page, name, complex(93, y), to)
+        note(page, 93, y + 6.2, 34.6, what)
+    note(page, 13, 97, 22, "Prints flat. No screws, no glue.")
 
-    plan_figure(page, complex(32.5, 184.3), 0.37)
-    speed_figure(page, complex(67, 183), 8.0)
-    note(page, 90, 169, 37, "The ring holds still. So a planet's centre moves at half the speed of the sun's teeth, on a circle twice as wide.", 1.95, seed=12)
-    note(page, 90, 195, 37, "1 + 54/18 = 4", 3.2, seed=13)
-    note(page, 90, 201.8, 37.5, "four turns in, one out", 1.95, seed=14)
+    plan_figure(page, complex(31, 186), 0.35)
+    note(page, 13, 166, 40, "From above")
+    speed_figure(page, complex(64, 183), 8.0)
+    for x, y, what in ((52.5, 172, "ring"), (59.1, 188, "planet"), (61.4, 196, "sun")):
+        note(page, x, y, 14, what, 1.95)
+    note(page, 90, 173, 37.6, "A planet's centre moves at half the speed of the sun's teeth, on a circle twice as wide.")
+    note(page, 90, 167, 37, "Why four", 3.5)
+    note(page, 90, 202, 37, "1 + 54/18 = 4", 3.2)
     return page
 
 

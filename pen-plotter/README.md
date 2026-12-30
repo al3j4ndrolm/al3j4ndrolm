@@ -106,7 +106,8 @@ penplot svg examples/calculus.svg --scale 1 -c neptune4pro.toml -o calculus.gcod
 ## Notebook drawings
 
 `examples/gearbox.py` draws a real CAD model, a hand-cranked planetary gearbox, taken apart and
-explained. `examples/ship.py` shows how a cargo ship works. `examples/leonardo.py` draws two pages in the manner of Leonardo da Vinci: a geared
+explained. `examples/ship.py` shows how a cargo ship works. `examples/empire.py` explains the engineering of
+the Empire State Building. `examples/leonardo.py` draws two pages in the manner of Leonardo da Vinci: a geared
 hoist and a flying screw. `examples/sketch.py` does the drawing: it takes a 3D model, hides what is
 behind, works out light and shadow, and turns them into ink outlines and hatching.
 

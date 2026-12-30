@@ -77,13 +77,13 @@ def hoist_model() -> Model:
 
     # The rope: round the drum, over both pulleys and down to the stone.
     r, thick = 0.33 + 0.045, 0.045
-    t = np.linspace(0, 2 * math.pi * 9.5, 500)
+    t = np.linspace(0, 2 * math.pi * 10, 500)
     y = 0.45 - 0.5 * t / t[-1]
     m.tube(np.stack([r * np.cos(t), y, axle + r * np.sin(t)], -1), thick, twist=0.16)
     top, reach = 4.44, 0.29
     q = np.linspace(0, math.pi / 2, 14)
-    path = [vec(-r - 0.01, y[-1], axle), vec(-0.41, 0, top)]
-    path += [vec(-0.12 - reach * math.cos(k), 0, top + reach * math.sin(k)) for k in q]
+    path = [vec(r + 0.01, y[-1], axle), vec(-0.12 + reach, 0, top)]
+    path += [vec(-0.12 + reach * math.cos(k), 0, top + reach * math.sin(k)) for k in q]
     path += [vec(-2.25 - reach * math.sin(k), 0, top + reach * math.cos(k)) for k in q]
     path += [vec(-2.54, 0, 2.35)]
     path = np.array(path)
@@ -121,7 +121,8 @@ def mesh_figure(page: Drawing, contact: complex) -> None:
     page.arc(c1, big - 7.5, -span, span, shake=0.1)
     for sign in (-1, 1):  # the broken edge of the wheel
         a = sign * span
-        page.line(np.array([polar(c1, big - 7.5 + k, a + 0.02 * (-1) ** k * (0 < k < 5)) for k in range(6)]), shake=0.12)
+        page.line(np.array([polar(c1, big - 7.5 + k, a + 0.02 * (-1) ** k * (0 < k < 5)) for k in range(6)]
+                           + [tooth_line[-1 if sign > 0 else 0]]), shake=0.12)
     page.arc(c2, 1.5, shake=0.05)
 
     edge = tooth_line - c1

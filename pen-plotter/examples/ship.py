@@ -72,8 +72,8 @@ def displaced_volume() -> float:
     return float(((area[1:] + area[:-1]) / 2 * np.diff(x)).sum())
 
 
-def tonnes() -> int:
-    return round(displaced_volume() * SEA_WATER / 1000) * 1000
+def tonnes() -> float:
+    return round(displaced_volume() * SEA_WATER, -2)
 
 
 # ---------------------------------------------------------------- the model
@@ -109,7 +109,7 @@ class Yard:
         lines: set[tuple] = set()
         tones: dict[tuple, float] = {}
         for c in sorted(cells):
-            tones[c] = self.rng.choice((1.0, 1.0, 0.9, 0.74, 0.6))
+            tones[c] = self.rng.choice((1.0, 1.0, 0.95, 0.88))
             for axis in range(3):
                 for side in (0, 1):
                     step = [0, 0, 0]
@@ -228,14 +228,14 @@ def ship() -> Model:
     # Inside: the double bottom with its ballast tanks, the bulkheads, and the cargo.
     shell = len(yard.model.patches)
     wall = BEAM / 2 - 2.2
-    yard.box((33, -wall, 0.1), (150, wall, TANK_TOP), 1.0)
-    for x in np.arange(38, 148, 5.5):
+    yard.box((52, -wall, 0.1), (139, wall, TANK_TOP), 1.0)  # where the bottom is flat and wide
+    for x in np.arange(57.8, 138, 5.8):
         yard.edge(np.linspace((x, -wall - 0.05, 0.1), (x, -wall - 0.05, TANK_TOP), 5))
     for x in BULKHEADS[:4]:
-        yard.box((x - 0.4, -wall, TANK_TOP), (x + 0.4, wall, DEPTH - 0.1), 1.0)
+        yard.box((x - 0.4, -wall, TANK_TOP), (x + 0.4, wall, DEPTH - 1), 1.0)
     holds = {58.0: (6, 5), 85.4: (4, 6), 113.0: (6, 3)}
     for x, stacks in holds.items():
-        cells = {(i, j, k) for i in range(2) for j in range(11) for k in range(min(6, stacks[i] + (j > 1)))}
+        cells = {(i, j, k) for i in range(2) for j in range(11) for k in range(min(5, stacks[i] + (j > 1)))}
         yard.boxes((x + 0.6, -wall + 0.05, TANK_TOP + 0.05), cells)
 
     # The engine and its shaft, under the house.
@@ -358,7 +358,7 @@ def floating_figure(page: Drawing, at: complex, scale: float) -> None:
     """The weight in the middle, and the water pushing on all of the bottom."""
     weight, _ = section_figure(page, at, scale)
     page.arc(weight - 4j * scale, 0.7, shake=0.01, twice=1.0)
-    page.arrow(weight - (4j * scale - 0.7j), weight + 4.6j * scale, 1.8)
+    page.arrow(weight - (4j * scale - 0.7j), weight + 1.5j * scale, 1.8)
     keel = at.imag + DRAUGHT * scale
     for y in (-11, -5.5, 0, 5.5, 11):
         page.arrow(complex(at.real + y * scale, keel + 7), complex(at.real + y * scale, keel + 1.3), 1.4)
@@ -367,7 +367,7 @@ def floating_figure(page: Drawing, at: complex, scale: float) -> None:
 def leaning_figure(page: Drawing, at: complex, scale: float, heel: float) -> None:
     """The push moves to the low side, and turns the ship back."""
     weight, push = section_figure(page, at, scale, heel)
-    for point, end in ((weight, 7.5), (push, -7.5)):
+    for point, end in ((weight, 5.0), (push, -7.5)):
         page.arc(point, 0.7, shake=0.01, twice=1.0)
         page.arrow(point + 0.7j * np.sign(end), point + 1j * end, 1.8)
     # The way it turns back: a bent arrow over the deck.
@@ -397,43 +397,45 @@ def cargo_ship() -> Drawing:
     page.model(ship(), view, (12.5, 28, 127, 116))
     ripples(page, view, 30, ((201, -9, 14), (204, -3, 16), (208, 5, 13)))
 
-    note(page, 13, 19.5, 114, "A city afloat", 4.6)
-    note(page, 13, 27, 114, "Push enough water aside, and even steel will float", 2.4)
+    note(page, 13, 19.5, 114, "A city afloat", 5, heavy=True)
+    note(page, 13, 27, 114, "Push enough water aside, and even steel will float", 2.5)
 
     def at(x: float, y: float, z: float) -> complex:
         return spot(view, x / 30, y / 30, z / 30)
 
     names = (  # name, what it is, where, what the line points at, where the line starts
-        ("Bridge", "the crew steers here", 13 + 38j, at(43.5, 5, 44.5), 16 + 7j),
-        ("Containers", "each as long as a bus", 66 + 38j, at(92, -4, 34), 9 + 7.5j),
-        ("Bulb", "cuts the bow wave", 95 + 84j, at(197, -1, 4), 9 - 3.8j),
-        ("Hold", "more cargo below", 90 + 97j, at(118, -14, 7), 1 - 3.8j),
-        ("Ballast tanks", "sea water, for balance", 72 + 109j, at(76, -14, 1.2), 1 - 3.8j),
-        ("Engine", "tall as a house", 41 + 109j, at(46, -4, 5), 5 - 3.8j),
-        ("Propeller", "8 metres wide", 13 + 109j, at(11.5, -2, 3), 13 - 3.8j),
+        ("Bridge", "the crew steers here", 13 + 38j, at(43.5, 5, 44.5), 16 + 7.5j),
+        ("Containers", "each as long as a bus", 66 + 38j, at(92, -4, 31.5), 9 + 7.5j),
+        ("Bulb", "calms the wave", 95 + 84j, at(197, -1, 4), 17 - 4.4j),
+        ("Hold", "more cargo below", 90 + 97.5j, at(118, -14, 7), 1 - 4.4j),
+        ("Ballast tanks", "water, for balance", 83 + 111j, at(90, -14, 1.2), 1 - 4.4j),
+        ("Engine", "tall as a house", 46 + 111j, at(46, -4, 5), 3 - 4.4j),
+        ("Propeller", "8 metres wide", 13 + 111j, at(11.5, -2, 3), 13 - 4.4j),
     )
     for name, what, where, to, leave in names:
         label(page, name, where, to, leave=leave)
-        note(page, where.real, where.imag + 5.2, 38, what)
+        note(page, where.real, where.imag + 6.2, 46, what)
 
     top = 126
     for x, title, text in (
-        (13, "Why it floats", "The hull pushes water aside. The water pushes back, as hard as the weight of the water that was moved."),
-        (52, "Why it is steady", "When the ship leans, the push moves to the low side and turns it back. Weight low down helps."),
-        (91, "Why it moves", "The engine turns the propeller. It throws water back, so the ship goes forward. The rudder bends the flow, to steer."),
+        (13, "It floats", "The sea pushes up with the weight of the water moved aside."),
+        (52, "It stays up", "Leaning moves the push to the low side. It turns the ship back."),
+        (91, "It moves", "The propeller throws water back, so the ship goes forward."),
     ):
-        note(page, x, top, 36, title, 2.7)
-        note(page, x, top + 44, 36, text)
+        note(page, x, top, 38, title, 3.2)
+        note(page, x, top + 45.5, 36, text)
     floating_figure(page, complex(29.5, top + 22), 0.7)
     leaning_figure(page, complex(69, top + 22), 0.7, 22)
     page.model(screw_model(), View((-9, -11, 5), (0.35, 0, 0), 10.5, (109, top + 19)), (91, top + 3, 127, top + 35), detail=0.8, resolution=10)
     page.arrow(complex(114, top + 9), complex(124, top + 6), 1.8)
-    note(page, 106, top + 10.5, 9, "ship")
+    for x, y, force in ((24.6, 145.6, "weight"), (26.6, 165.3, "push"), (71.2, 149.2, "push"), (63.5, 161.2, "weight")):
+        note(page, x, y, 12, force, 1.95)
+    note(page, 104, top + 10.5, 9.5, "ship")
     page.arrow(complex(122, top + 32.5), complex(112, top + 35.5), 1.8)
-    note(page, 102, top + 37, 12, "water")
+    note(page, 98.5, top + 37, 14, "water")
 
-    note(page, 13, 197, 114, f"{round(displaced_volume(), -2):,.0f} cubic metres of sea = {tonnes():,} tonnes of ship".replace(",", " "), 2.7)
-    note(page, 13, 202.6, 114, "A ship weighs exactly as much as the water it pushes aside.")
+    note(page, 13, 197, 114, f"{round(displaced_volume(), -2):,.0f} cubic metres of sea = {tonnes():,.0f} tonnes of ship".replace(",", " "), 2.5)
+    note(page, 13, 202.6, 114, "A ship weighs as much as the water it pushes aside")
     return page
 
 
