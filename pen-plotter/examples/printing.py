@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 
 from empire import BLOCKS, height
-from notebook import note, save, spot
+from notebook import dimension, note, save, spot
 from penplot.config import Config, place_page
 from sketch import Drawing, View, vec
 from ship import Yard
@@ -82,15 +82,6 @@ def printer(yard: Yard) -> None:
     yard.rod((x, -72, base + 23), (x, -84, base + 23), 8, 8, steps=20)
     yard.rod((x, -AHEAD, 0), (x, -AHEAD, 17), 0.6, 5, steps=20)
     yard.rod((x, -AHEAD, 17), (x, -AHEAD, 150), 5, 5, steps=20)
-
-
-def dimension(page: Drawing, a: complex, b: complex, text: str, at: complex) -> None:
-    """A length between two points, with its size in mm written at `at`."""
-    page.segment(a, b, overshoot=0, shake=0.02)
-    along = (b - a) / abs(b - a)
-    for tip, way in ((a, along), (b, -along)):
-        page.line(tip + 0.9 * way * np.array([np.exp(0.5j), 0, np.exp(-0.5j)]), shake=0.01)
-    note(page, at.real, at.imag, 20, text, 1.95)
 
 
 def plan(page: Drawing, corner: complex, scale: float) -> None:

@@ -51,6 +51,23 @@ def label(page: Drawing, text: str, at: complex, to: complex, size: float = 3.5,
         note(page, at.real, at.imag + size * 0.4, WIDTH - MARGIN - at.real, text, size=size, style=style, seed=ord(text[0]))
 
 
+def name(page: Drawing, where: complex, title: str, text: str, to: complex, start: complex, width: float = 30) -> None:
+    """The name of a part with a note under it, and a thin line from `where + start` that ends in a ring on the part."""
+    note(page, where.real, where.imag, width, title, 3.5)
+    note(page, where.real, where.imag + 5.4, width, text, 2.5)
+    page.segment(where + start, to, overshoot=0, shake=0.05)
+    page.arc(to, 0.35, shake=0.01)
+
+
+def dimension(page: Drawing, a: complex, b: complex, text: str, at: complex) -> None:
+    """A length between two points, with its size in mm written at `at`."""
+    page.segment(a, b, overshoot=0, shake=0.02)
+    along = (b - a) / abs(b - a)
+    for tip, way in ((a, along), (b, -along)):
+        page.line(tip + 0.9 * way * np.array([np.exp(0.5j), 0, np.exp(-0.5j)]), shake=0.01)
+    note(page, at.real, at.imag, 20, text, 1.95)
+
+
 def spot(view: View, *point: float) -> complex:
     x, y, _ = view.project(vec(*point))
     return complex(x, y)

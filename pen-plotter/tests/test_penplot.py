@@ -235,7 +235,7 @@ def test_example_pages_can_be_plotted(tmp_path, monkeypatch, name):
     assert cli.main() == 0
 
 
-@pytest.mark.parametrize("name", ["hoist", "screw", "gearbox", "ship", "empire", "printing"])
+@pytest.mark.parametrize("name", ["hoist", "screw", "gearbox", "ship", "empire", "printing", "wall"])
 def test_notebook_pages_can_be_plotted(tmp_path, monkeypatch, name):
     monkeypatch.syspath_prepend(str(Path(__file__).parent.parent / "examples"))
     import empire
@@ -244,11 +244,12 @@ def test_notebook_pages_can_be_plotted(tmp_path, monkeypatch, name):
     import notebook
     import printing
     import ship
+    import wall
 
     file = tmp_path / f"{name}.svg"
     notebook.save({**leonardo.PAGES, "gearbox": gearbox.gearbox, "ship": ship.cargo_ship, "empire": empire.empire_state,
-                   "printing": printing.printing}[name](), file,
-                  spot=notebook.SPOT if name in ("ship", "empire", "printing") else 15)
+                   "printing": printing.printing, "wall": wall.great_wall}[name](), file,
+                  spot=15 if name in ("hoist", "screw", "gearbox") else notebook.SPOT)
     monkeypatch.setattr("sys.argv", ["penplot", "svg", str(file), "--scale", "1", "-o", str(tmp_path / "out.gcode")])
     assert cli.main() == 0
 
@@ -336,12 +337,21 @@ def test_shading_that_would_fill_in_is_refused(monkeypatch):
     assert "spot" in notebook.faults(small)[0]
 
 
+def test_great_wall_numbers_match_the_drawing(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).parent.parent / "examples"))
+    import wall
+
+    assert wall.cubic_metres() == 48
+    assert 0.5 < wall.TOTAL_KM / wall.EARTH_KM < 0.6  # "over half way round the Earth"
+
+
 def test_titles_are_bolder_than_notes(monkeypatch):
     monkeypatch.syspath_prepend(str(Path(__file__).parent.parent / "examples"))
     import empire
     import notebook
     import printing
     import ship
+    import wall
     from sketch import Drawing
 
     def ink_of(size, **look):
@@ -353,7 +363,7 @@ def test_titles_are_bolder_than_notes(monkeypatch):
         assert ink_of(heading, **look) > 1.8 * ink_of(2.5)
 
     # These pages start with their title and subtitle, and each letter is gone over again.
-    for draw in (empire.empire_state, ship.cargo_ship, printing.printing):
+    for draw in (empire.empire_state, ship.cargo_ship, printing.printing, wall.great_wall):
         said = []
         monkeypatch.setattr(Drawing, "model", lambda *a, **k: None)
         page = draw()
