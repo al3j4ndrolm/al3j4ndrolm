@@ -327,6 +327,33 @@ def test_shading_that_would_fill_in_is_refused(monkeypatch):
     assert "fill in" in notebook.faults(shaded(0.25))[0]
 
 
+def test_titles_are_bolder_than_notes(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).parent.parent / "examples"))
+    import empire
+    import notebook
+    import ship
+    from sketch import Drawing
+
+    def ink_of(size, **look):
+        page = Drawing()
+        notebook.note(page, 20, 40, 100, "Title", size, **look)
+        return sum(np.abs(np.diff(s)).sum() for s in page.strokes) / size
+
+    for heading, look in ((5, {}), (3.2, {}), (2.5, {"heavy": True})):
+        assert ink_of(heading, **look) > 1.8 * ink_of(2.5)
+
+    # These pages start with their title and subtitle, and each letter is gone over again.
+    for draw in (empire.empire_state, ship.cargo_ship):
+        said = []
+        monkeypatch.setattr(Drawing, "model", lambda *a, **k: None)
+        page = draw()
+        for first, last, text in page.notes[:2]:
+            said.append(text)
+            for s in page.strokes[first:last]:
+                assert np.abs(s[len(s) // 2 :] - s[0]).min() < 0.3, text
+        assert len(said) == 2
+
+
 def test_drafting_is_all_capitals():
     def points(text):
         return np.concatenate(layout_text(text, 100, 100, style="drafting")[0])

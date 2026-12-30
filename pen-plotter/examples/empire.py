@@ -262,9 +262,9 @@ def empire_state() -> Drawing:
     def at(x: float, y: float, z: float) -> complex:
         return spot(view, x / 50, y / 50, z / 50)
 
-    note(page, 13, 19.5, 114, "Bones of steel", 5, heavy=True)
-    note(page, 13, 26.5, 114, "The Empire State Building, New York, 1931", 2.5)
-    note(page, 13, 31.2, 114, "Stone stops the rain. Steel carries the weight", 2.5)
+    note(page, 13, 19.5, 114, "Bones of steel", 5)
+    note(page, 13, 26.5, 114, "The Empire State Building, New York, 1931", 2.5, heavy=True)
+    note(page, 13, 31.2, 114, "Stone stops the rain. Steel carries the weight", 2.5, heavy=True)
 
     def name(where: complex, title: str, text: str, to: complex, start: complex) -> None:
         note(page, where.real, where.imag, 40, title, 3.5)

@@ -17,8 +17,14 @@ DARKEST = 50.0  # square mm that may be more than 80% ink, where detail is lost
 
 
 def note(page: Drawing, x: float, y: float, width: float, text: str, size: float = 2.5, style: str = "drafting",
-         align: str = "left", seed: int = 1, mirror: bool = False, natural: float | None = None, heavy: bool = False) -> None:
-    """Lettering with its first line at about y. `heavy` letters are drawn there and back, for titles."""
+         align: str = "left", seed: int = 1, mirror: bool = False, natural: float | None = None, heavy: bool | None = None) -> None:
+    """Lettering with its first line at about y.
+
+    `heavy` letters are drawn again beside themselves, without lifting the pen, which makes them bolder. Titles, headings
+    and names, from 3 mm up, always are. Say so for a smaller subtitle.
+    """
+    if heavy is None:
+        heavy = size >= 3
     if natural is None:
         natural = 0 if style == "drafting" else 0.6
     strokes = layout_text(text, width, 200, size=size, line_height=size * 1.75, style=style, align=align,
@@ -27,7 +33,8 @@ def note(page: Drawing, x: float, y: float, width: float, text: str, size: float
     for s in strokes:
         s = complex(width, 0) - np.conj(s) if mirror else s
         if heavy:
-            s = np.concatenate([s, s[::-1] + 0.13 + 0.13j])
+            shift = (0.03 + 0.02 * size) * (1 + 1j)
+            s = np.concatenate([s, s[::-1] + shift, *([s + 2 * shift] if size >= 4 else [])])  # a page title gets a third line
         page.strokes.append(s + complex(x, y - 1.7 * size))
 
 

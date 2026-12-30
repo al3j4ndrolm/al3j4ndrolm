@@ -11,8 +11,9 @@ Unless asked otherwise, technical drawings follow `examples/gearbox.py` (a part)
   don't fake views by hand.
 - **Lettering:** the `drafting` style, straight and clean capitals like those on engineering drawings.
   Nothing curvy or antique, and no mirror writing. `notebook.note()` and `notebook.label()` already default to it.
-- **Sizes:** notes 2.5 mm, names and headings 3.2-3.5 mm, the title 5 mm and `heavy`, so that the title is
-  the boldest. Names of forces inside a figure may be 1.95 mm. Short words fit narrow columns.
+- **Sizes:** notes 2.5 mm, names and headings 3.2-3.5 mm, the title 5 mm. Titles, subtitles, headings and names
+  are always slightly bolder than the rest of the text: `note()` does it from 3 mm up, and `heavy=True`
+  does it for a smaller subtitle. Names of forces inside a figure may be 1.95 mm. Short words fit narrow columns.
 - **Tone:** clean shadows that never hide detail. Outlines stay the darkest lines, shading stays open enough
   to see paper between its lines, and faces that already have many lines get little hatching.
 - **Leaders:** end in a small ring inside the part, away from hatching, and never cross words.

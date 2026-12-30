@@ -23,7 +23,7 @@ LENGTH, BEAM, DEPTH, DRAUGHT = 200.0, 32.0, 18.0, 11.0
 SEA_WATER = 1.025  # tonnes in a cubic metre
 BOX = (12.2, 2.5, 2.6)  # a forty-foot container and its clearance
 TANK_TOP = 2.4
-SHAFT = 4.6  # height of the propeller shaft
+SHAFT, PROPELLER = 4.6, 4.0  # height of the propeller shaft, and radius of the propeller
 
 
 def smooth(x, a: float, b: float):
@@ -247,7 +247,7 @@ def ship() -> Model:
         yard.edge(np.linspace((x + 1.2, -4.02, TANK_TOP), (x + 1.2, -4.02, 7), 6))
     yard.rod((12, 0, SHAFT), (39, 0, SHAFT), 0.6, steps=14)
     yard.rod((13.5, 0, SHAFT), (34, 0, SHAFT), 1.0, 3.6, steps=24)
-    propeller(yard, 11.5, SHAFT, 4.0)
+    propeller(yard, 11.5, SHAFT, PROPELLER)
     rudder(yard, 7.0, 0.6, 10.0)
     for patch in yard.model.patches[shell:]:
         patch.part = 1  # keep the shadow of the deck off the inside
@@ -381,7 +381,7 @@ def leaning_figure(page: Drawing, at: complex, scale: float, heel: float) -> Non
 
 def screw_model() -> Model:
     yard = Yard(6)
-    propeller(yard, 0, 0, 4.0, turn=0.35, contour="columns")
+    propeller(yard, 0, 0, PROPELLER, turn=0.35, contour="columns")
     yard.rod((0.9, 0, 0), (11, 0, 0), 0.6, steps=20, contour_gap=0.7)
     yard.rod((3.2, 0, 0), (6.5, 0, 0), 1.0, 1.5, steps=24)
     rudder(yard, -4.4, -4.6, 5.0, turn=0.0)
@@ -398,8 +398,8 @@ def cargo_ship() -> Drawing:
     page.model(ship(), view, (12.5, 28, 127, 116))
     ripples(page, view, 30, ((201, -9, 14), (204, -3, 16), (208, 5, 13)))
 
-    note(page, 13, 19.5, 114, "A city afloat", 5, heavy=True)
-    note(page, 13, 27, 114, "Push enough water aside, and even steel will float", 2.5)
+    note(page, 13, 19.5, 114, "A city afloat", 5)
+    note(page, 13, 27, 114, "Push enough water aside, and even steel will float", 2.5, heavy=True)
 
     def at(x: float, y: float, z: float) -> complex:
         return spot(view, x / 30, y / 30, z / 30)
@@ -411,7 +411,7 @@ def cargo_ship() -> Drawing:
         ("Hold", "more cargo below", 90 + 97.5j, at(118, -14, 7), 1 - 4.4j),
         ("Ballast tanks", "water, for balance", 83 + 111j, at(90, -14, 1.2), 1 - 4.4j),
         ("Engine", "tall as a house", 46 + 111j, at(46, -4, 5), 3 - 4.4j),
-        ("Propeller", "8 metres wide", 13 + 111j, at(11.5, -2, 3), 13 - 4.4j),
+        ("Propeller", f"{2 * PROPELLER:.0f} metres wide", 13 + 111j, at(11.5, -2, 3), 13 - 4.4j),
     )
     for name, what, where, to, leave in names:
         label(page, name, where, to, leave=leave)
