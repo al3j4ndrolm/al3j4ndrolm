@@ -239,6 +239,7 @@ def ship() -> Model:
         yard.boxes((x + 0.6, -wall + 0.05, TANK_TOP + 0.05), cells)
 
     # The engine and its shaft, under the house.
+    yard.box((38, -6, 1.0), (52, 6, TANK_TOP), 1.0)
     yard.box((39, -4, TANK_TOP), (55, 4, 7.0), 1.0)
     yard.box((40, -3, 7.0), (54, 3, 11.5), 1.0)
     for x in np.arange(41.2, 53.8, 2.4):
@@ -419,7 +420,7 @@ def cargo_ship() -> Drawing:
     top = 126
     for x, title, text in (
         (13, "It floats", "The sea pushes up with the weight of the water moved aside."),
-        (52, "It stays up", "Leaning moves the push to the low side. It turns the ship back."),
+        (52, "It stays level", "Leaning moves the push to the low side. It turns the ship back."),
         (91, "It moves", "The propeller throws water back, so the ship goes forward."),
     ):
         note(page, x, top, 38, title, 3.2)

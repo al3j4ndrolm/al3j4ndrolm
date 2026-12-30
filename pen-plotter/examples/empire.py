@@ -28,6 +28,7 @@ ROCK = -17.0  # where the columns stand
 BAY = 5.8
 
 CUT = (39, 65)  # floors where the wall is left out
+SOUTH, EAST = 1.2, 1.9  # how light the two near walls are: one with no hatching, one with a single layer
 MIDDLE = 3.0  # x where the cut in the south wall starts
 
 
@@ -56,17 +57,18 @@ def tower() -> Model:
 def block(yard: Yard, a: float, b: float, low: float, high: float, cut: bool) -> None:
     """A block with stone piers from bottom to top, and windows between them."""
     if not cut:
-        yard.box((-a, -b, low), (a, b, high), 1.0)
+        yard.box((-a, -b, low), (a, b, high), SOUTH)
+        yard.model.patches[-6].shade = EAST  # the first of a box's six faces
     else:
         z0, z1 = height(CUT[0]), height(CUT[1])
 
-        def wall(corners, normal) -> None:
+        def wall(corners, normal, shade: float) -> None:
             quad = np.array(corners, float).reshape(2, 2, 3)
-            yard.sheet(quad, np.broadcast_to(vec(*normal), quad.shape))
+            yard.sheet(quad, np.broadcast_to(vec(*normal), quad.shape), shade=shade)
 
         for bottom, top in ((low, z0), (z1, high)):
-            wall([(-a, -b, bottom), (-a, -b, top), (a, -b, bottom), (a, -b, top)], (0, -1, 0))
-            wall([(a, -b, bottom), (a, -b, top), (a, b, bottom), (a, b, top)], (1, 0, 0))
+            wall([(-a, -b, bottom), (-a, -b, top), (a, -b, bottom), (a, -b, top)], (0, -1, 0), SOUTH)
+            wall([(a, -b, bottom), (a, -b, top), (a, b, bottom), (a, b, top)], (1, 0, 0), EAST)
             for x, y in ((a, -b), (a, b)):
                 yard.edge(np.linspace((x, y, bottom), (x, y, top), 30))
         roof = np.array([[(-a, -b, high), (-a, b, high)], [(a, -b, high), (a, b, high)]])
@@ -76,7 +78,7 @@ def block(yard: Yard, a: float, b: float, low: float, high: float, cut: bool) ->
         z = np.linspace(z0, z1, 40)  # the broken edge of the stone
         x = MIDDLE + ragged(z / 9, 0.8)
         south = np.stack([np.stack([np.full(40, -a), np.full(40, -b), z], -1), np.stack([x, np.full(40, -b), z], -1)])
-        yard.sheet(south, np.broadcast_to(vec(0, -1, 0), south.shape))
+        yard.sheet(south, np.broadcast_to(vec(0, -1, 0), south.shape), shade=SOUTH)
         yard.edge(south[1])
         for level in (z0, z1):
             yard.edge(np.linspace((MIDDLE, -b, level), (a, -b, level), 30))
@@ -143,12 +145,15 @@ def ground(yard: Yard) -> None:
         s = line.sum(1)
         bottom = ROCK - 9 + ragged(s / 5, 1.6)
         sheet = np.stack([np.column_stack([line, np.zeros(len(line))]), np.column_stack([line, bottom])])
-        yard.sheet(sheet, np.broadcast_to(normal, sheet.shape))
+        yard.sheet(sheet, np.broadcast_to(normal, sheet.shape), shade=3)
         yard.edge(sheet[0])
         yard.edge(sheet[1])
         out = normal[:2] * 0.05
-        rock = np.column_stack([line + out, ROCK + 5 + ragged(s / 7, 0.8)])
-        yard.edge(rock)
+        yard.edge(np.column_stack([line + out, np.full(len(line), ROCK - 0.3)]))
+        for i in range(2, len(line) - 6, 5):  # the usual marks for rock
+            p, q = line[i] + out, line[i + 2 + i % 3] + out
+            z = ROCK - 1.2 - i % 2
+            yard.edge(np.linspace((*p, z), (*q, z - 4.5), 6))
         inside = np.linspace(-a, a, 17) if number == 0 else np.linspace(-b, b, 8)
         for p in inside:
             foot = np.array([p, -b]) if number == 0 else np.array([a, p])
@@ -211,7 +216,8 @@ def sway_figure(page: Drawing, at: complex, width: float, storey: float, lean: f
             corner = left + width * side
             if stiff:
                 inward = 1 - 2 * side
-                page.line(np.array([corner + 1.9 * inward, corner + 1.9j]), shake=0.02)
+                for size in (0.5, 0.8, 1.1):
+                    page.line(np.array([corner + size * inward, corner + 1j * size]), shake=0.01)
             else:
                 page.arc(corner, 0.55, shake=0.01)
     for side in (0, 1):
@@ -233,14 +239,15 @@ def lift_figure(page: Drawing, at: complex, scale: float) -> None:
         low = height(floor)
     page.line(at + scale * np.array([*left, *right[::-1]]), shake=0.03, twice=1.0)
     page.line(at + scale * np.array([-80, 80]), shake=0.04, twice=1.0)
-    for x, floor in ((4, 80), (14, 66), (24, 29), (34, 24), (44, 20)):
+    for x, floor in ((4, 80), (12, 66), (20, 29), (28, 24), (36, 20)):
         for side in (-1, 1):
             foot, top = at + scale * side * x, at + scale * complex(side * x, -height(floor))
-            page.line(np.array([foot - 0.35, top - 0.35, top + 0.35, foot + 0.35]), shake=0.01)
+            page.line(np.array([foot - 0.28, top - 0.28, top + 0.28, foot + 0.28]), shake=0.01)
 
 
-def tonnes_on_each_square_metre() -> int:
-    return round(TONNES / (BASE[0] * BASE[1]))
+def tonnes_on_each_column() -> int:
+    """On average, to the nearest hundred."""
+    return round(TONNES / COLUMNS / 100) * 100
 
 
 def empire_state() -> Drawing:
@@ -276,7 +283,7 @@ def empire_state() -> Drawing:
     note(page, 86, 40, 41, "Stiff joints", 3.5)
     page.model(joint(), View((3.2, -6.5, 3.4), (0, 0, 0), 6.0, (106, 57)), (84, 43, 127, 75), detail=0.8, resolution=11)
     note(page, 86, 77, 41, "Riveted top and bottom, a beam can't turn.", 2.5)
-    seen = at(28.5, -20.5, height(57))  # where the joint is, on the frame
+    seen = at(28.5, -2.93, height(57))  # where the joint is, on the frame
     page.arc(seen, 1.6, shake=0.02, twice=1.0)
     page.segment(seen + 1.6 * np.exp(-0.95j), 93 + 55j, overshoot=0, shake=0.05)
 
@@ -287,10 +294,10 @@ def empire_state() -> Drawing:
 
     note(page, 86, 152, 41, "Elevators", 3.5)
     lift_figure(page, 93.5 + 189j, 0.105)
-    note(page, 102, 160, 25, "Low ones end low. Higher up, their room becomes offices.", 2.5)
+    note(page, 102, 160, 25, "Shafts stop where the walls step in, so desks stay near windows.", 2.5)
 
-    note(page, 13, 197.5, 114, f"{TONNES:,} tonnes / {round(BASE[0] * BASE[1], -1):,.0f} sq m = {tonnes_on_each_square_metre()} tonnes on each".replace(",", " "), 2.5)
-    note(page, 13, 202.6, 114, f"So its {COLUMNS} columns stand on rock, {-ROCK:.0f} m down", 2.5)
+    note(page, 13, 197.5, 114, f"{TONNES:,} tonnes / {COLUMNS} columns = {tonnes_on_each_column():,} tonnes each".replace(",", " "), 2.5)
+    note(page, 13, 202.6, 114, f"That is why they stand on rock, {-ROCK:.0f} m down", 2.5)
     return page
 
 

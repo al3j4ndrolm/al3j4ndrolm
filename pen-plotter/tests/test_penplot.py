@@ -295,7 +295,7 @@ def test_empire_state_numbers_match_the_building(monkeypatch):
     assert empire.STEEL_TONNES == pytest.approx(57_000 * short_ton, rel=0.01)
     assert empire.TOP == pytest.approx(1250 * foot, abs=0.1)
     assert -empire.ROCK == pytest.approx(55 * foot, abs=0.3)
-    assert empire.tonnes_on_each_square_metre() == 45
+    assert empire.tonnes_on_each_column() == 1600
 
 
 def test_lettering_that_is_crossed_is_refused(tmp_path, monkeypatch):
