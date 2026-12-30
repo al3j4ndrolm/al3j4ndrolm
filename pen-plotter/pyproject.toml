@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "penplot"
+version = "0.1.0"
+description = "Write and draw with a pen on a Klipper 3D printer"
+requires-python = ">=3.11,<3.14"
+# text.py reads vpype's glyph widths, which are not public API, so stay on 1.15.
+dependencies = ["vpype~=1.15.0"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+penplot = "penplot.cli:main"
+
+[tool.setuptools]
+packages = ["penplot"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

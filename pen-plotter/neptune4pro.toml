@@ -1,0 +1,14 @@
+# Settings for an Elegoo Neptune 4 Pro. Lengths in mm, speeds in mm/s.
+# Every setting and its default is in penplot/config.py.
+
+# Pen tip relative to the nozzle. Correct these after `penplot calibrate`.
+pen_offset_x = 0.0
+pen_offset_y = -50.0
+
+# The pen is clamped with its tip on the paper while the nozzle is at this height.
+z_set = 10.0
+pen_press = 1.0   # more for a pen that skips
+pen_lift = 3.0
+
+draw_speed = 40.0
+paper = "half-letter"   # a letter sheet folded in half

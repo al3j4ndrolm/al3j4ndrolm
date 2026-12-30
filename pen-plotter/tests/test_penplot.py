@@ -1,0 +1,203 @@
+import re
+
+import numpy as np
+import pytest
+
+from penplot import PlotError, cli
+from penplot.config import Config, place_page
+from penplot.gcode import plot_gcode, setup_gcode
+from penplot.svg import load_svg
+from penplot.text import STYLES, layout_text
+
+
+def run_printer(gcode, start=(0.0, 0.0, 10.0)):
+    """A tiny G-code interpreter: every position after each move."""
+    x, y, z = start
+    path = []
+    for line in gcode.splitlines():
+        words = line.split(";")[0].split()
+        if not words or words[0] not in ("G0", "G1"):
+            continue
+        for word in words[1:]:
+            value = float(word[1:])
+            if word[0] == "X":
+                x = value
+            elif word[0] == "Y":
+                y = value
+            elif word[0] == "Z":
+                z = value
+            else:
+                assert word[0] == "F" and value > 0
+        path.append((x, y, z))
+    return path
+
+
+def drawn_on_page(gcode, config, page):
+    """The pen-down points, worked back into page coordinates."""
+    points = []
+    for x, y, z in run_printer(gcode):
+        if z < config.z_set:
+            u, v = x + config.pen_offset_x - page.x, y + config.pen_offset_y - page.y
+            points.append(complex(v, u) if page.turned else complex(u, page.height - v))
+    return points
+
+
+@pytest.fixture
+def config():
+    return Config()
+
+
+@pytest.mark.parametrize("paper", ["half-letter", "a5", "a6", "index-card", "100x50"])
+def test_pen_draws_where_the_page_says(paper):
+    config = Config(paper=paper, pen_offset_x=3)
+    page = place_page(config)
+    stroke = np.array([10 + 5j, 40 + 5j, 40 + 30j])
+    assert drawn_on_page(plot_gcode(config, page, [stroke]), config, page)[1:] == pytest.approx(list(stroke[1:]), abs=0.011)
+
+
+def test_turned_page_is_rotated_not_mirrored(config):
+    page = place_page(config)
+    assert page.turned
+    origin, right, down = (complex(*page.to_bed(*p)) for p in [(0, 0), (1, 0), (0, 1)])
+    # On the bed y points up, so page-right to page-down must be a clockwise turn.
+    assert (down - origin) / (right - origin) == pytest.approx(-1j)
+
+
+def test_nozzle_stays_in_range_and_high(config):
+    page = place_page(config)
+    moves = run_printer(plot_gcode(config, page, cli.calibration_strokes(page)))
+    assert all(0 <= x <= 225 and 0 <= y <= 225 and z >= config.z_down for x, y, z in moves[1:])
+
+
+def test_pen_is_up_for_every_travel_move(config):
+    page = place_page(config)
+    gcode = plot_gcode(config, page, [np.array([10, 20 + 0j]), np.array([30j, 40j])])
+    z = 10.0
+    for line in gcode.splitlines():
+        if line.startswith("G0"):
+            assert z >= config.z_up
+        if match := re.search(r" Z([\d.]+)", line):
+            z = float(match[1])
+
+
+def test_only_setup_homes_and_nothing_heats_or_extrudes(config):
+    page = place_page(config)
+    setup, plot = setup_gcode(config, page), plot_gcode(config, page, [np.array([0, 9 + 0j])])
+    assert "G28" in setup and "G28" not in plot
+    for gcode in (setup, plot):
+        assert not re.search(r"^M10[49] S[1-9]|^M1[49]0 S[1-9]|^G[01].* E|^M109|^M190", gcode, re.M)
+
+
+def test_dry_run_never_lowers_the_pen(config):
+    page = place_page(config)
+    moves = run_printer(plot_gcode(config, page, [np.array([0, 9 + 0j])], dry_run=True), start=(0, 0, 40))
+    assert min(z for *_, z in moves) == config.z_park
+
+
+def test_drawing_off_the_paper_is_refused(config):
+    page = place_page(config)
+    with pytest.raises(PlotError, match="leaves the paper"):
+        plot_gcode(config, page, [np.array([0, page.width + 1 + 0j])])
+
+
+def test_paper_that_does_not_fit_is_refused():
+    with pytest.raises(PlotError, match="doesn't fit"):
+        place_page(Config(paper="215.9x279.4"))
+    with pytest.raises(PlotError, match="unknown paper"):
+        place_page(Config(paper="napkin"))
+
+
+@pytest.mark.parametrize("bad", [{"pen_press": 6.0}, {"draw_speed": 0.0}, {"z_park": 5.0}])
+def test_dangerous_settings_are_refused(bad):
+    with pytest.raises(PlotError):
+        Config(**bad)
+
+
+@pytest.mark.parametrize("content", ["speed = 3", "z_set = 'high'", "z_set = true", "z_set ="])
+def test_bad_settings_file_is_refused(tmp_path, content):
+    file = tmp_path / "c.toml"
+    file.write_text(content)
+    with pytest.raises(PlotError):
+        Config.load(file)
+
+
+@pytest.mark.parametrize("style", STYLES)
+@pytest.mark.parametrize("align", ["left", "center", "right"])
+def test_text_stays_in_its_area(style, align):
+    text = "ÀÑÇ The quick brown fox jumps over the lazy dog, ¿qué? ñandú über garçon. " * 12
+    pages = layout_text(text, 110, 120, size=6, style=style, align=align)
+    points = np.concatenate([s for page in pages for s in page])
+    assert len(pages) > 1
+    assert points.real.min() > -4 and points.real.max() < 114  # cursive tails reach into the margin
+    assert points.imag.min() >= 0 and points.imag.max() <= 120
+
+
+def test_capital_height_is_the_size():
+    points = np.concatenate(layout_text("H", 100, 100, size=7)[0][:])
+    assert np.ptp(points.imag) == pytest.approx(7)
+
+
+def test_accents_add_strokes_and_replace_the_dot():
+    def count(text):
+        return len(layout_text(text, 100, 100)[0])
+
+    assert count("é") == count("e") + 1
+    assert count("ñ") == count("n") + 1
+    assert count("í") == count("i")
+    assert count("¿") == count("?")
+
+
+def test_letters_the_font_lacks_are_reported():
+    with pytest.raises(PlotError, match="can't write '猫'"):
+        layout_text("猫", 100, 100)
+
+
+def test_long_words_and_blank_lines():
+    assert layout_text("a" * 300, 50, 100)
+    top, bottom = (max(s.imag.max() for s in layout_text(t, 90, 100)[0]) for t in ("a\nb", "a\n\nb"))
+    assert bottom == pytest.approx(top + 10)
+
+
+def test_natural_varies_but_repeats():
+    a, b, c = (layout_text("hello", 90, 90, natural=0.5, seed=s)[0] for s in (1, 1, 2))
+    assert all(np.array_equal(p, q) for p, q in zip(a, b))
+    assert not all(np.array_equal(p, q) for p, q in zip(a, c))
+
+
+SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="40mm" height="20mm" viewBox="0 0 40 20"><rect x="5" y="5" width="30" height="10" fill="none" stroke="black"/></svg>'
+
+
+@pytest.mark.parametrize("scale, size", [(1, (30, 10)), (None, (100, 100 / 3))])
+def test_svg_size(tmp_path, scale, size):
+    file = tmp_path / "a.svg"
+    file.write_text(SVG)
+    points = np.concatenate(load_svg(file, 100, 80, scale=scale))
+    assert (np.ptp(points.real), np.ptp(points.imag)) == pytest.approx(size, abs=0.1)
+
+
+def test_svg_errors(tmp_path):
+    for content in ("not an svg", '<svg xmlns="http://www.w3.org/2000/svg"/>'):
+        file = tmp_path / "a.svg"
+        file.write_text(content)
+        with pytest.raises(PlotError):
+            load_svg(file, 100, 100)
+    with pytest.raises(PlotError, match="not found"):
+        load_svg(tmp_path / "none.svg", 100, 100)
+
+
+def test_command_line(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+
+    def run(*args):
+        monkeypatch.setattr("sys.argv", ["penplot", *args])
+        return cli.main()
+
+    assert run("setup") == 0 and (tmp_path / "setup.gcode").exists()
+    assert run("calibrate", "-o", "cal.gcode") == 0
+    assert run("text", "word " * 900) == 0
+    assert (tmp_path / "plot-1.gcode").exists() and (tmp_path / "plot-2.svg").exists()
+    (tmp_path / "plot.svg").write_text(SVG)
+    assert run("svg", "plot.svg") == 0
+    assert (tmp_path / "plot.svg").read_text() == SVG  # the preview must not replace the source
+    assert run("text", "   ") == 1
+    assert "nothing to draw" in capsys.readouterr().err
