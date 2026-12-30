@@ -3,7 +3,7 @@
 
 # Pen tip relative to the nozzle. Correct these after `penplot calibrate`.
 pen_offset_x = 0.0
-pen_offset_y = -50.0
+pen_offset_y = -51.0
 
 # The pen is clamped with its tip on the paper while the nozzle is at this height.
 z_set = 10.0

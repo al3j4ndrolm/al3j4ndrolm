@@ -26,7 +26,7 @@ class Config:
 
     # Where the pen tip is, relative to the nozzle. Negative y is the front.
     pen_offset_x: float = 0.0
-    pen_offset_y: float = -50.0
+    pen_offset_y: float = -51.0
 
     # Nozzle heights. The pen is clamped with its tip on the paper at z_set, so
     # going below z_set presses the pen's spring and going above lifts the pen.
